@@ -1,0 +1,17 @@
+# --- Minimal: the web app itself (always required) ---
+fastapi
+uvicorn[standard]
+numpy
+opencv-python
+python-multipart
+
+# --- Optional: real anomaly detection (training + OpenVINO inference) ---
+# Without these the app still runs, but in synthetic MOCK mode.
+# anomalib[openvino]
+# torch
+# torchvision
+# openvino
+
+# --- Optional: Intel RealSense D405 capture ---
+# Without this a mock camera feed is used.
+# pyrealsense2
