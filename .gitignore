@@ -1,0 +1,18 @@
+# runtime artifacts
+dataset/
+models/
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+anomalib_env/
+*.egg-info/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
