@@ -2,16 +2,16 @@
 fastapi
 uvicorn[standard]
 numpy
-opencv-python
+opencv-contrib-python      # includes cv2.aruco (jig alignment)
 python-multipart
 
-# --- Optional: real anomaly detection (training + OpenVINO inference) ---
-# Without these the app still runs, but in synthetic MOCK mode.
-# anomalib[openvino]
+# --- Real detection: stage 1 (PatchCore) + stage 2 (classifier) + OpenVINO ---
+# Without these the app still runs, but in MOCK mode (fake scores, no training/test).
+# Verified combination: anomalib 2.7.1 / torch 2.15.0+cpu / torchvision 0.29.2 / openvino 2026.4.1
+# anomalib[openvino]==2.7.1
 # torch
 # torchvision
 # openvino
 
 # --- Optional: Intel RealSense D405 capture ---
-# Without this a mock camera feed is used.
 # pyrealsense2

@@ -3,427 +3,398 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ANOMALY INSPECTION UNIT — AX-90</title>
+<title>Anomaly Inspection Unit</title>
 <style>
   :root{
     --metal:#8f8a74; --metal2:#736e58; --metal-hi:#aca690; --metal-lo:#524d3b;
-    --ink:#1f1c12; --bezel:#16140d;
-    --screen:#05100a; --phos:#79e07a; --phos-dim:#3c6b48;
+    --ink:#1f1c12; --phos:#79e07a; --phos-dim:#3c6b48;
     --nixie:#ff8a2a; --amber:#ffae20; --red:#d23a22; --green:#4f9e4a; --hazard:#c4a02a;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    font-family:"Consolas","Lucida Console",monospace;color:var(--ink);height:100vh;overflow:hidden;
-    background:
-      repeating-linear-gradient(58deg, rgba(0,0,0,.05) 0 1px, transparent 1px 7px),
-      radial-gradient(circle at 18% 22%, rgba(70,62,40,.5), transparent 38%),
-      radial-gradient(circle at 82% 78%, rgba(20,18,10,.55), transparent 45%),
-      linear-gradient(180deg,#7e7960,#605b46);
-  }
-  .wrap{display:flex;flex-direction:column;height:100vh;padding:0}
-  .hazard{height:15px;flex-shrink:0;
-    background:repeating-linear-gradient(45deg,#17140c 0 17px,var(--hazard) 17px 34px);
-    box-shadow:inset 0 0 12px rgba(0,0,0,.7);opacity:.82}
-  .console{flex:1;display:flex;flex-direction:column;gap:11px;padding:13px;min-height:0}
-
-  /* worn cast-metal plate w/ big corner bolts + grime */
-  .plate{
-    background:
-      radial-gradient(circle at 11px 11px,#5a5642 0 3px,#0c0b07 3px 4.2px,transparent 4.6px),
-      radial-gradient(circle at calc(100% - 11px) 11px,#5a5642 0 3px,#0c0b07 3px 4.2px,transparent 4.6px),
-      radial-gradient(circle at 11px calc(100% - 11px),#5a5642 0 3px,#0c0b07 3px 4.2px,transparent 4.6px),
-      radial-gradient(circle at calc(100% - 11px) calc(100% - 11px),#5a5642 0 3px,#0c0b07 3px 4.2px,transparent 4.6px),
-      radial-gradient(ellipse at 30% 0%, rgba(0,0,0,.18), transparent 60%),
-      radial-gradient(ellipse at 75% 100%, rgba(0,0,0,.22), transparent 55%),
-      linear-gradient(180deg,var(--metal-hi),var(--metal) 14%,var(--metal2));
+  body{font-family:"Consolas","Lucida Console",monospace;color:var(--ink);min-height:100vh;
+    background:repeating-linear-gradient(58deg,rgba(0,0,0,.05) 0 1px,transparent 1px 7px),
+      linear-gradient(180deg,#7e7960,#605b46);}
+  .hazard{height:12px;background:repeating-linear-gradient(45deg,#17140c 0 17px,var(--hazard) 17px 34px);opacity:.82}
+  .console{display:flex;flex-direction:column;gap:10px;padding:12px}
+  .plate{background:linear-gradient(180deg,var(--metal-hi),var(--metal) 14%,var(--metal2));
     border:1px solid var(--metal-lo);border-radius:5px;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -3px 7px rgba(0,0,0,.4), 0 3px 6px rgba(0,0,0,.45);
-  }
-  .engrave{color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.32);letter-spacing:2px}
-
-  .topbar{display:flex;align-items:center;gap:16px;padding:13px 20px}
-  .brand{font-size:16px;font-weight:700;letter-spacing:3px}
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -3px 7px rgba(0,0,0,.4),0 3px 6px rgba(0,0,0,.45)}
+  .topbar{display:flex;align-items:center;gap:14px;padding:11px 16px;flex-wrap:wrap}
+  .brand{font-size:15px;font-weight:700;letter-spacing:3px;text-shadow:0 1px 0 rgba(255,255,255,.32)}
   .brand small{display:block;font-weight:400;font-size:9px;letter-spacing:1.5px;color:#4a4636;margin-top:3px}
-
-  /* Nixie-tube style numerics: dark glass tube, orange glow, top reflection */
-  .nixie,.clock,.kpi{position:relative;background:
-      linear-gradient(180deg, rgba(255,255,255,.06) 0 18%, transparent 19%),
-      radial-gradient(ellipse at 50% 120%, #2a1606, #0a0703 70%);
-    border:2px solid #000;border-radius:5px;box-shadow:inset 0 2px 6px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.06)}
-  .clock{font-size:22px;font-weight:700;color:var(--nixie);letter-spacing:3px;padding:5px 13px;
-    text-shadow:0 0 8px rgba(255,138,42,.85),0 0 2px rgba(255,200,120,.9)}
-  .kpis{display:flex;gap:9px}
-  .kpi{padding:5px 10px;min-width:80px;text-align:right}
-  .kpi .v{font-size:19px;font-weight:700;color:var(--nixie);letter-spacing:1px;
-    text-shadow:0 0 7px rgba(255,138,42,.8),0 0 2px rgba(255,200,120,.85)}
+  .tube{background:radial-gradient(ellipse at 50% 120%,#2a1606,#0a0703 70%);border:2px solid #000;border-radius:5px;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.85)}
+  .clock{font-size:20px;font-weight:700;color:var(--nixie);letter-spacing:3px;padding:4px 12px;text-shadow:0 0 8px rgba(255,138,42,.85)}
+  .kpis{display:flex;gap:8px;flex-wrap:wrap}
+  .kpi{padding:4px 10px;min-width:76px;text-align:right}
+  .kpi .v{font-size:17px;font-weight:700;color:var(--nixie);text-shadow:0 0 7px rgba(255,138,42,.8)}
   .kpi .l{font-size:8px;letter-spacing:1.5px;color:#7a5a30}
-
-  /* verdict plate w/ glass dome indicator lamp */
-  .part{margin-left:auto;display:flex;align-items:center;gap:13px;padding:8px 18px;border-radius:5px;
-    border:2px solid #000;background:linear-gradient(#9a9580,#6f6a54);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 6px rgba(0,0,0,.4)}
-  .part .dot{width:20px;height:20px;border-radius:50%;background:
-      radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), currentColor 55%, rgba(0,0,0,.5) 100%);
-    box-shadow:0 0 14px currentColor, inset 0 -2px 4px rgba(0,0,0,.5)}
+  .part{margin-left:auto;display:flex;align-items:center;gap:12px;padding:7px 16px;border-radius:5px;border:2px solid #000;
+    background:linear-gradient(#9a9580,#6f6a54)}
+  .part .dot{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),currentColor 55%,rgba(0,0,0,.5));
+    box-shadow:0 0 14px currentColor}
   .part small{display:block;font-size:8px;letter-spacing:2px;font-weight:700;color:#3c3829}
-  .part #parttxt{font-size:19px;font-weight:800;letter-spacing:3px}
+  #parttxt{font-size:18px;font-weight:800;letter-spacing:3px}
   .p-PASS{color:var(--green)} .p-IDLE,.p-init{color:var(--amber)}
   .p-FAIL{color:var(--red);animation:lamp 1s steps(1) infinite}
-  @keyframes lamp{50%{filter:brightness(.35)}}
-  @keyframes blink{50%{opacity:.45}}
+  @keyframes lamp{50%{filter:brightness(.35)}} @keyframes blink{50%{opacity:.45}}
+  .banner{display:none;padding:9px 14px;border:2px solid #000;border-radius:5px;font-weight:700;font-size:12px;
+    letter-spacing:1px;color:#fff;background:repeating-linear-gradient(45deg,#8a1c12 0 14px,#a8261a 14px 28px)}
+  .banner.on{display:block}
 
-  .main{display:flex;gap:11px;flex:1;min-height:0}
-  .stations{display:flex;gap:11px;flex:1;min-height:0}
-  .station{flex:1;display:flex;flex-direction:column;min-width:0;padding:11px}
-  .st-head{display:flex;align-items:center;gap:10px;padding:0 4px 10px}
-  .st-name{font-weight:700;letter-spacing:2px;font-size:14px;color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.3)}
-  .st-mode{font-size:9px;letter-spacing:1px;color:#5a5440;border:1px solid var(--metal-lo);
-    padding:2px 7px;border-radius:2px;background:rgba(0,0,0,.08)}
-  .st-mode.live{color:#10180e;background:var(--green);border-color:#2c5e26}
+  .main{display:flex;gap:10px;align-items:flex-start}
+  .stations{display:flex;flex-direction:column;gap:10px;flex:1;min-width:0;position:sticky;top:10px}
+  .station{padding:10px}
+  .st-head{display:flex;align-items:center;gap:10px;padding:0 4px 9px;flex-wrap:wrap}
+  .st-name{font-weight:700;letter-spacing:2px;font-size:14px}
+  .tag{font-size:9px;letter-spacing:1px;color:#5a5440;border:1px solid var(--metal-lo);padding:2px 7px;border-radius:2px;background:rgba(0,0,0,.08)}
+  .tag.live{color:#10180e;background:var(--green);border-color:#2c5e26}
+  .tag.bad{color:#fff;background:var(--red);border-color:#5e1a10}
   .st-on{margin-left:auto;font-size:10px;letter-spacing:1px;color:#5a5440}
-  .st-on .d{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:middle;
-    background:radial-gradient(circle at 35% 30%, #8c8568, #4a4636 70%);box-shadow:inset 0 -1px 2px rgba(0,0,0,.5)}
-  .st-on.on .d{background:radial-gradient(circle at 35% 30%, #bfffcb, var(--green) 60%, #1c3a18);
-    box-shadow:0 0 9px var(--green)}
-
-  /* recessed CRT w/ thick rounded bezel + curvature vignette */
-  .feed{position:relative;flex:0 0 auto;height:clamp(200px,34vh,360px);background:#000;border-radius:12px;overflow:hidden;
-    border:5px solid #100e09;
-    box-shadow:inset 0 0 24px rgba(0,0,0,.95),inset 0 0 60px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.18)}
-  .feed img{width:100%;height:100%;object-fit:contain;display:block;filter:saturate(.85) contrast(1.05) brightness(.97)}
-  .feed::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:8px;
-    background:
-      repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),
-      radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.6) 100%);
-    box-shadow:inset 0 0 70px rgba(0,0,0,.65)}
-  .verdict{position:absolute;top:11px;left:11px;padding:5px 14px;border-radius:2px;font-weight:800;
-    font-size:17px;letter-spacing:3px;border:2px solid;background:rgba(5,16,10,.8)}
-  .v-PASS{color:var(--green);border-color:var(--green);text-shadow:0 0 8px rgba(79,158,74,.8)}
-  .v-FAIL{color:var(--red);border-color:var(--red);text-shadow:0 0 9px rgba(210,58,34,.9);animation:blink .7s infinite}
-  .v-IDLE{color:#8f8973;border-color:#5a5440}
-
-  /* dark instrument strip */
-  .st-foot{display:flex;align-items:center;margin-top:10px;border-radius:4px;border:2px solid #000;
-    background:radial-gradient(ellipse at 50% 120%, #16201a, #060c08 75%);box-shadow:inset 0 2px 7px rgba(0,0,0,.85)}
-  .gaugewrap{padding:7px 12px;display:flex;align-items:center;gap:11px;flex:1}
-  .gaugewrap .l{font-size:9px;color:var(--phos-dim);letter-spacing:1.5px}
-  .metrics{display:flex;gap:18px;padding:0 14px}
-  .m .v{font-size:17px;font-weight:700;color:var(--nixie);text-shadow:0 0 7px rgba(255,138,42,.7)}
+  .feed{position:relative;background:#000;border-radius:10px;overflow:hidden;border:5px solid #100e09;aspect-ratio:4/3;max-height:62vh}
+  .feed img{width:100%;height:100%;object-fit:contain;display:block}
+  .verdict{position:absolute;top:40px;left:10px;padding:4px 13px;border-radius:2px;font-weight:800;font-size:16px;
+    letter-spacing:3px;border:2px solid;background:rgba(5,16,10,.8)}
+  .v-PASS{color:var(--green);border-color:var(--green)}
+  .v-FAIL{color:var(--red);border-color:var(--red);animation:blink .7s infinite}
+  .v-IDLE,.v-NOJIG{color:#ffae20;border-color:#8a6a20}
+  .typetag{position:absolute;top:40px;right:10px;padding:4px 10px;font-weight:800;font-size:14px;color:#00c8ff;
+    border:2px solid #00c8ff;background:rgba(0,10,16,.8);display:none}
+  .st-foot{display:flex;align-items:center;gap:16px;margin-top:9px;border-radius:4px;border:2px solid #000;padding:6px 12px;
+    background:radial-gradient(ellipse at 50% 120%,#16201a,#060c08 75%);flex-wrap:wrap}
+  .m .v{font-size:16px;font-weight:700;color:var(--nixie);text-shadow:0 0 7px rgba(255,138,42,.7)}
   .m .l{font-size:8px;color:#7a5a30;letter-spacing:1.5px}
-  svg.gauge{flex-shrink:0}
 
-  .side{width:340px;display:flex;flex-direction:column;gap:11px;flex-shrink:0}
-  .card{padding:14px}
-  .card h3{font-size:11px;letter-spacing:3px;color:var(--ink);margin-bottom:12px;font-weight:700;
-    text-shadow:0 1px 0 rgba(255,255,255,.3);border-bottom:1px solid var(--metal-lo);padding-bottom:7px}
-  .teachblk{border:1px solid var(--metal-lo);border-radius:3px;padding:11px;margin-bottom:9px;
-    background:linear-gradient(#928d77,#7a7560);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
-  .teachblk .tb-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
-  .teachblk .tb-name{font-size:12px;font-weight:700;color:var(--ink);letter-spacing:1px;text-shadow:0 1px 0 rgba(255,255,255,.25)}
-  .teachblk .tb-cnt{font-size:11px;color:#4a4636}
-  .teachblk .tb-cnt b{color:var(--nixie);font-size:15px;background:radial-gradient(ellipse at 50% 120%,#2a1606,#0a0703);
+  .side{width:400px;display:flex;flex-direction:column;gap:10px;flex-shrink:0}
+  .card{padding:13px}
+  .card h3{font-size:11px;letter-spacing:3px;margin-bottom:10px;font-weight:700;text-shadow:0 1px 0 rgba(255,255,255,.3);
+    border-bottom:1px solid var(--metal-lo);padding-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+  .card h3 .step{font-size:9px;letter-spacing:1px;color:#4a4636}
+  .blk{border:1px solid var(--metal-lo);border-radius:3px;padding:9px;margin-bottom:8px;background:linear-gradient(#928d77,#7a7560)}
+  .blk .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:11px;font-weight:700;letter-spacing:1px}
+  .cnt{color:var(--nixie);font-size:13px;background:radial-gradient(ellipse at 50% 120%,#2a1606,#0a0703);
     border:1px solid #000;padding:1px 7px;border-radius:3px;text-shadow:0 0 6px rgba(255,138,42,.8)}
-
-  /* chunky rounded pushbuttons w/ metal bezel */
-  .btnrow{display:flex;gap:7px}
-  button{flex:1;cursor:pointer;font-family:inherit;font-size:11px;letter-spacing:.5px;font-weight:700;
-    color:#ece6d4;padding:10px 6px;border:1px solid #000;border-radius:6px;
-    background:linear-gradient(#56524704,#56524740),linear-gradient(#514e44,#322f27);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 4px rgba(0,0,0,.55),0 2px 3px rgba(0,0,0,.4),0 0 0 2px #1a1812;
-    text-shadow:0 -1px 0 rgba(0,0,0,.6)}
-  button:hover{filter:brightness(1.12)}
-  button:active{transform:translateY(2px);box-shadow:inset 0 3px 5px rgba(0,0,0,.7),0 0 0 2px #1a1812}
+  .row{display:flex;gap:6px;margin-top:6px;align-items:center}
+  button{flex:1;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;color:#ece6d4;padding:8px 5px;
+    border:1px solid #000;border-radius:5px;background:linear-gradient(#514e44,#322f27);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 4px rgba(0,0,0,.55),0 0 0 2px #1a1812}
+  button:hover{filter:brightness(1.12)} button:active{transform:translateY(1px)}
   button:disabled{opacity:.42;cursor:not-allowed}
-  button.primary{background:linear-gradient(#3f9e4a,#1f6128);color:#e9fae8}
-  button[id^="reca"]{background:linear-gradient(#cc4026,#8a1c12);color:#ffeae6}
-  button[id^="recn"]{background:linear-gradient(#cf941c,#7e520a);color:#fff3da}
-  .clearall{margin-top:2px;background:linear-gradient(#46433a,#2a2820)}
-
-  .bar{height:8px;background:radial-gradient(ellipse at 50% 120%,#16201a,#060c08);border:1px solid #000;border-radius:3px;
-    overflow:hidden;margin-top:9px;box-shadow:inset 0 1px 3px rgba(0,0,0,.85)}
-  .bar > i{display:block;height:100%;width:0;background:linear-gradient(var(--nixie),#a85a10);transition:width .3s;
-    box-shadow:0 0 7px rgba(255,138,42,.7)}
-  .tmsg{font-size:10px;color:#4a4636;margin-top:6px;min-height:13px;letter-spacing:.3px}
-  .tmsg.err{color:var(--red);font-weight:700} .tmsg.ok{color:#1f6128;font-weight:700}
-
-  .ctrl label{font-size:11px;color:var(--ink);letter-spacing:1px;text-shadow:0 1px 0 rgba(255,255,255,.28)}
-  .thrval{float:right;color:var(--nixie);font-weight:700;font-size:13px;
-    background:radial-gradient(ellipse at 50% 120%,#2a1606,#0a0703);border:1px solid #000;
-    padding:0 7px;border-radius:3px;text-shadow:0 0 6px rgba(255,138,42,.8)}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;margin-top:10px;
-    background:linear-gradient(#14120c,#262219);border:1px solid #000;border-radius:8px;
-    box-shadow:inset 0 2px 5px rgba(0,0,0,.8)}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:26px;margin-top:-5px;cursor:pointer;
-    background:linear-gradient(#b3ad96,#6f6a54);border:2px solid #000;border-radius:3px;
-    box-shadow:0 1px 3px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 3px rgba(0,0,0,.4)}
-  input[type=range]::-moz-range-thumb{width:18px;height:26px;cursor:pointer;
-    background:linear-gradient(#b3ad96,#6f6a54);border:2px solid #000;border-radius:3px}
-
-  /* phosphor terminal log */
-  .logcard{flex:1;display:flex;flex-direction:column;min-height:0}
-  .log{flex:1;overflow-y:auto;font-size:11px;line-height:1.7;padding:8px;border:3px solid #100e09;border-radius:6px;
-    background:radial-gradient(ellipse at 50% 50%,#06120b,#030805 90%);box-shadow:inset 0 2px 10px rgba(0,0,0,.9);color:var(--phos)}
-  .log .row{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid rgba(121,224,122,.1)}
-  .log .ts{color:var(--phos-dim)} .log .stn{color:#7fd8a0}
-  .log .msg{color:#ff6a4a;margin-left:auto;font-weight:700;text-shadow:0 0 6px rgba(210,58,34,.7)}
-  .log::-webkit-scrollbar{width:7px}.log::-webkit-scrollbar-thumb{background:#1c3a28;border-radius:3px}
-  .empty{color:var(--phos-dim);font-size:11px;text-align:center;padding:20px 0}
-  .osccard canvas{width:100%;height:92px;display:block;border:3px solid #100e09;border-radius:6px;
-    background:radial-gradient(ellipse at 50% 50%,#06120b,#030805 90%);box-shadow:inset 0 2px 10px rgba(0,0,0,.9)}
-  .osclbl{display:flex;justify-content:space-between;font-size:9px;color:var(--phos-dim);letter-spacing:1px;margin-top:5px}
+  button.go{background:linear-gradient(#3f9e4a,#1f6128);color:#e9fae8}
+  button.warn{background:linear-gradient(#cf941c,#7e520a);color:#fff3da}
+  button.red{background:linear-gradient(#cc4026,#8a1c12);color:#ffeae6}
+  button.sm{flex:0 0 auto;padding:6px 8px;font-size:10px}
+  select,input[type=text],input[type=number]{font-family:inherit;font-size:11px;padding:6px;border:1px solid #000;border-radius:3px;
+    background:#1b1a14;color:#f0e9d2;min-width:0}
+  select{flex:1}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;font-size:10px}
+  .chip{background:#1b1a14;color:#d8cfb4;border:1px solid #000;border-radius:3px;padding:2px 6px}
+  .chip b{color:var(--nixie)}
+  .bar{height:8px;background:#060c08;border:1px solid #000;border-radius:3px;overflow:hidden;margin-top:8px}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(var(--nixie),#a85a10);transition:width .3s}
+  .tmsg{font-size:10px;color:#3a372a;margin-top:5px;min-height:13px;word-break:break-all}
+  .tmsg.err{color:#8a1c12;font-weight:700} .tmsg.ok{color:#164d1e;font-weight:700}
+  .info{font-size:10px;color:#2e2b20;line-height:1.55;margin-top:6px}
+  .info b{color:#1f1c12}
+  label.ctl{display:block;font-size:11px;margin-top:10px;letter-spacing:1px}
+  .val{float:right;color:var(--nixie);font-weight:700;background:#0a0703;border:1px solid #000;padding:0 6px;border-radius:3px}
+  input[type=range]{width:100%;margin-top:6px}
+  .res{background:radial-gradient(ellipse at 50% 50%,#06120b,#030805 90%);border:3px solid #100e09;border-radius:6px;
+    color:var(--phos);font-size:11px;padding:9px;margin-top:8px}
+  .res .big{display:flex;align-items:baseline;gap:10px}
+  .res .big .n{font-size:30px;font-weight:800;color:var(--nixie);text-shadow:0 0 9px rgba(255,138,42,.7)}
+  .res .pass{color:#7dff7a;font-weight:800;font-size:16px} .res .fail{color:#ff6a4a;font-weight:800;font-size:16px}
+  .res table{width:100%;border-collapse:collapse;margin-top:7px}
+  .res th,.res td{border:1px solid rgba(121,224,122,.2);padding:3px 4px;text-align:center;font-size:10px}
+  .res th{color:var(--phos-dim);font-weight:400}
+  .res .w{color:#ffae20;margin-top:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-top:6px}
+  .grid2 label{font-size:10px;display:flex;flex-direction:column;gap:3px}
+  details summary{cursor:pointer;font-size:11px;letter-spacing:2px;font-weight:700}
+  .log{max-height:180px;overflow-y:auto;font-size:11px;line-height:1.7;padding:8px;border:3px solid #100e09;border-radius:6px;
+    background:#030805;color:var(--phos)}
+  .log .r{display:flex;gap:8px;border-bottom:1px solid rgba(121,224,122,.1)}
+  .log .ts{color:var(--phos-dim)} .log .msg{color:#ff6a4a;margin-left:auto;font-weight:700}
+  canvas#osc{width:100%;height:80px;display:block;border:3px solid #100e09;border-radius:6px;background:#030805}
+  @media (max-width:980px){.main{flex-direction:column}.side{width:100%}.stations{position:static;width:100%}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="hazard"></div>
-  <div class="console">
-    <div class="topbar plate">
-      <div class="brand engrave">▣ ANOMALY INSPECTION UNIT
-        <small>TYPE AX-7 · D405 OPTICAL HEAD · SER. No. 0142 · MFG. 1979</small></div>
-      <div class="clock" id="clock">--:--:--</div>
-      <div class="kpis">
-        <div class="kpi"><div class="v" id="k-insp">0</div><div class="l">FRAMES</div></div>
-        <div class="kpi"><div class="v" id="k-def">0</div><div class="l">DEFECTS</div></div>
-        <div class="kpi"><div class="v" id="k-yield">100%</div><div class="l">YIELD</div></div>
-        <div class="kpi"><div class="v" id="k-up">0s</div><div class="l">UPTIME</div></div>
-      </div>
-      <div class="part p-init" id="part"><span class="dot"></span><span><small>PART VERDICT</small><span id="parttxt">INIT</span></span></div>
+<div class="hazard"></div>
+<div class="console">
+  <div class="topbar plate">
+    <div class="brand">▣ ANOMALY INSPECTION UNIT<small>2-STAGE · PATCHCORE + TYPE CLASSIFIER · OPENVINO</small></div>
+    <div class="clock tube" id="clock">--:--:--</div>
+    <div class="kpis">
+      <div class="kpi tube"><div class="v" id="k-insp">0</div><div class="l">FRAMES</div></div>
+      <div class="kpi tube"><div class="v" id="k-def">0</div><div class="l">DEFECTS</div></div>
+      <div class="kpi tube"><div class="v" id="k-up">0s</div><div class="l">UPTIME</div></div>
     </div>
-
-    <div class="main">
-      <div class="stations" id="stations"></div>
-      <div class="side">
-        <div class="card plate">
-          <h3>TEACH · NORMAL SAMPLES</h3>
-          <div id="teach"></div>
-          <button class="clearall" onclick="clearDS('all')">RESET ALL DATA</button>
-        </div>
-        <div class="card plate ctrl">
-          <h3>INSPECTION CONTROL</h3>
-          <label>ANOMALY THRESHOLD <span class="thrval" id="thrval">0.50</span></label>
-          <input type="range" id="thr" min="0" max="1" step="0.01" value="0.50">
-          <label style="display:block;margin-top:14px">INSPECT AREA (CENTER) <span class="thrval" id="roival">100%</span></label>
-          <input type="range" id="roi" min="40" max="100" step="5" value="100">
-          <label style="display:block;margin-top:14px">SENSE MODE (DEPTH = IGNORES LIGHT)</label>
-          <div class="btnrow" style="margin-top:8px">
-            <button id="mode-depth" onclick="setMode('depth')">DEPTH</button>
-            <button id="mode-rgb" onclick="setMode('rgb')">RGB</button>
-            <button id="heat-btn" onclick="toggleHeat()">HEATMAP</button>
-          </div>
-          <div id="depthctl">
-            <label style="display:block;margin-top:14px">DEPTH NEAR <span class="thrval" id="dnval">80mm</span></label>
-            <input type="range" id="dnear" min="20" max="400" step="10" value="80">
-            <label style="display:block;margin-top:10px">DEPTH FAR <span class="thrval" id="dfval">500mm</span></label>
-            <input type="range" id="dfar" min="200" max="1000" step="10" value="500">
-          </div>
-        </div>
-        <div class="card plate osccard">
-          <h3>SIGNAL MONITOR · ANOMALY SCORE</h3>
-          <canvas id="osc" width="300" height="92"></canvas>
-          <div class="osclbl"><span>-60s</span><span id="osc-now">0%</span><span>NOW</span></div>
-        </div>
-        <div class="card plate logcard">
-          <h3>EVENT LOG</h3>
-          <div class="log" id="log"><div class="empty">NO EVENTS</div></div>
-        </div>
-      </div>
-    </div>
+    <div class="part p-init" id="part"><span class="dot"></span><span><small>PART VERDICT</small><span id="parttxt">INIT</span></span></div>
   </div>
-  <div class="hazard"></div>
+  <div class="banner" id="banner"></div>
+
+  <div class="main">
+    <div class="stations" id="stations"></div>
+    <div class="side" id="side"></div>
+  </div>
 </div>
+<div class="hazard"></div>
 
 <script>
-const C=238.7; let built=false; let lastThr=0.5;
+let built=false, S=null, lastThr=0.5, settingsFilled=false;
+const $=id=>document.getElementById(id);
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+const del=(u,b)=>fetch(u,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=v=>v==null?'-':(+v).toFixed(1)+'%';
+function set(id,v){const e=$(id);if(e&&e.textContent!==String(v))e.textContent=v;}
+function msg(i,t,cls){const m=$('msg'+i);if(m){m.textContent=t;m.className='tmsg'+(cls?' '+cls:'');}}
 
-function gaugeSVG(id){return `<svg class="gauge" width="106" height="68" viewBox="0 0 106 68">
-  <path d="M15 53 A38 38 0 0 1 91 53" fill="none" stroke="#2a2418" stroke-width="8"/>
-  <path d="M53 15 A38 38 0 0 1 91 53" fill="none" stroke="#5a2016" stroke-width="8"/>
-  <line x1="53" y1="53" x2="20" y2="41" stroke="#54503c" stroke-width="1.4"/>
-  <line x1="53" y1="53" x2="53" y2="14" stroke="#54503c" stroke-width="1.4"/>
-  <line x1="53" y1="53" x2="86" y2="41" stroke="#54503c" stroke-width="1.4"/>
-  <line id="${id}-arc" x1="53" y1="53" x2="53" y2="17" stroke="#79e07a" stroke-width="3"
-    stroke-linecap="round" transform="rotate(-90 53 53)"/>
-  <circle cx="53" cy="53" r="4.5" fill="#15120c" stroke="#000"/>
-  <text id="${id}-txt" x="53" y="65" text-anchor="middle" fill="#79e07a" font-size="13"
-    font-weight="700" font-family="monospace">0%</text></svg>`;}
-function buildStation(s){return `<div class="station plate">
-  <div class="st-head"><span class="st-name">${s.name}</span>
-    <span class="st-mode" id="mode${s.id}">MOCK</span>
-    <span class="st-on" id="on${s.id}"><span class="d"></span>OFFLINE</span></div>
-  <div class="feed"><img src="/stream/${s.id}" alt="${s.name}">
-    <div class="verdict v-IDLE" id="ver${s.id}">IDLE</div></div>
-  <div class="st-foot"><div class="gaugewrap">${gaugeSVG('g'+s.id)}
-    <div class="l">ANOMALY SCORE</div></div>
-    <div class="metrics">
-      <div class="m"><div class="v" id="fps${s.id}">0.0</div><div class="l">FPS</div></div>
-      <div class="m"><div class="v" id="ins${s.id}">0</div><div class="l">COUNT</div></div>
-    </div></div></div>`;}
-function buildTeach(s){return `<div class="teachblk">
-  <div class="tb-head"><span class="tb-name">${s.name}</span>
-    <span class="tb-cnt">SAMPLES <b id="cnt${s.id}">0</b></span></div>
-  <div class="btnrow">
-    <button id="cap${s.id}" onclick="capture(${s.id})">📷 CAPTURE</button>
-    <button id="burst${s.id}" onclick="burst(${s.id})">🔁 BURST 30</button>
-  </div>
-  <div class="btnrow" style="margin-top:7px">
-    <button class="primary" id="trn${s.id}" onclick="train(${s.id})">▶ TRAIN + APPLY</button>
-  </div>
-  <div class="btnrow" style="margin-top:7px">
-    <button id="recn${s.id}" onclick="recal(${s.id},'normal')">📏 SET NORMAL</button>
-    <button id="reca${s.id}" onclick="recal(${s.id},'anomaly')">🔴 SET DEFECT</button>
-  </div>
-  <div class="btnrow" style="margin-top:7px">
-    <button onclick="dl(${s.id})">⬇ SAVE MODEL</button>
-    <button onclick="document.getElementById('up${s.id}').click()">⬆ LOAD MODEL</button>
-    <input type="file" id="up${s.id}" accept=".zip" style="display:none" onchange="up(${s.id},this)">
-  </div>
-  <div class="bar"><i id="bar${s.id}"></i></div>
-  <div class="tmsg" id="msg${s.id}">Show a good part, then press BURST 30 to capture</div></div>`;}
+function stationHTML(s){return `<div class="station plate">
+  <div class="st-head"><span class="st-name">${esc(s.name)}</span>
+    <span class="tag" id="mode${s.id}">MOCK</span><span class="tag" id="s2tag${s.id}">STAGE2 OFF</span>
+    <span class="st-on" id="on${s.id}">OFFLINE</span></div>
+  <div class="feed"><img src="/stream/${s.id}" alt="${esc(s.name)}">
+    <div class="verdict v-IDLE" id="ver${s.id}">IDLE</div><div class="typetag" id="typ${s.id}"></div></div>
+  <div class="st-foot">
+    <div class="m"><div class="v" id="sc${s.id}">0%</div><div class="l">SCORE</div></div>
+    <div class="m"><div class="v" id="ms${s.id}">0</div><div class="l">MS / FRAME</div></div>
+    <div class="m"><div class="v" id="fps${s.id}">0</div><div class="l">FPS</div></div>
+    <div class="m"><div class="v" id="ins${s.id}">0</div><div class="l">COUNT</div></div>
+  </div></div>`;}
 
-function setGauge(id,score){const n=document.getElementById(id+'-arc'),txt=document.getElementById(id+'-txt');
-  if(!n)return; const sc=Math.max(0,Math.min(1,score)); const a=-90+sc*180;
-  n.setAttribute('transform',`rotate(${a} 53 53)`);
-  const c=score>=lastThr?'#ff5a3a':(score>0.3?'#ffae20':'#79e07a');
-  n.setAttribute('stroke',c); txt.setAttribute('fill',c);
-  txt.textContent=Math.round(score*100)+'%';}
-function set(id,v){const el=document.getElementById(id);if(el)el.textContent=v;}
-function fmtUp(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
-  return h?`${h}h${m}m`:(m?`${m}m${x}s`:`${x}s`);}
-function msg(i,t,cls){const m=document.getElementById('msg'+i);if(m){m.textContent=t;m.className='tmsg'+(cls?' '+cls:'');}}
+function sideHTML(s){const i=s.id; return `
+<div class="card plate"><h3>① DATA COLLECTION <span class="step">${esc(s.name)}</span></h3>
+  <div class="blk"><div class="hd">NORMAL (정상품) <span class="cnt" id="nN${i}">0</span></div>
+    <div class="row"><button onclick="cap(${i},'normal')">📷 CAPTURE</button><button onclick="burst(${i},'normal',30)">🔁 BURST 30</button>
+      <button class="sm red" onclick="clr(${i},'normal')">🗑</button></div>
+    <div class="info">부품을 바꾸거나 다시 놓을 때마다 BURST 1회 → 버스트 단위로 hold-out 분리됨. 권장 150~300장.</div></div>
+  <div class="blk"><div class="hd">DEFECT (불량 샘플) <span class="cnt" id="nD${i}">0</span></div>
+    <div class="row"><select id="dtype${i}"></select><button onclick="cap(${i},'defect')">📷 CAPTURE</button>
+      <button onclick="burst(${i},'defect',5)">🔁 ×5</button><button class="sm red" onclick="clr(${i},'defect')">🗑</button></div>
+    <div class="chips" id="dch${i}" style="margin-top:6px"></div>
+    <div class="info">임계값 결정(1단계)과 유형 분류기 학습(2단계)에 사용. 유형별 3장 이상 필요, 10장 이상 권장.</div></div>
+</div>
+
+<div class="card plate"><h3>② TRAINING <span class="step">${esc(s.name)}</span></h3>
+  <div class="row"><button class="go" id="tA${i}" onclick="trn(${i},'all')">▶ TRAIN ALL</button></div>
+  <div class="row"><button id="t1${i}" onclick="trn(${i},'1')">STAGE 1</button><button id="t2${i}" onclick="trn(${i},'2')">STAGE 2</button>
+    <button class="warn" id="tR${i}" onclick="trn(${i},'recal')">RE-CAL</button></div>
+  <div class="bar"><i id="bar${i}"></i></div><div class="tmsg" id="msg${i}">-</div>
+  <div class="info" id="minfo${i}"></div>
+  <div class="row"><button class="sm" onclick="location='/api/model/${i}/download'">⬇ SAVE MODEL</button>
+    <button class="sm" onclick="$('mup${i}').click()">⬆ LOAD MODEL</button>
+    <input type="file" id="mup${i}" accept=".zip" style="display:none" onchange="mup(${i},this)"></div>
+</div>
+
+<div class="card plate"><h3>③ TEST (시험) <span class="step">${esc(s.name)}</span></h3>
+  <div class="blk"><div class="hd">시험 시료 수집 <span class="cnt" id="nE${i}">0</span></div>
+    <div class="row"><select id="elab${i}"></select><button onclick="cap(${i},'eval')">📷 CAPTURE</button>
+      <button onclick="burst(${i},'eval',5)">🔁 ×5</button><button class="sm red" onclick="clr(${i},'eval')">🗑</button></div>
+    <div class="chips" id="ech${i}" style="margin-top:6px"></div>
+    <div class="info">시험 시료는 학습에 절대 사용하지 않음. 외부 시료는 zip(good/, &lt;유형&gt;/ 폴더) 업로드.</div>
+    <div class="row"><button class="sm" onclick="$('eup${i}').click()">⬆ UPLOAD ZIP</button>
+      <input type="file" id="eup${i}" accept=".zip" style="display:none" onchange="eup(${i},this)">
+      <label style="font-size:10px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="epre${i}" checked>원본 프레임(정렬/ROI 적용)</label></div></div>
+  <div class="row"><select id="esrc${i}"></select></div>
+  <div class="row"><button class="go" id="tE${i}" onclick="runEval(${i})">▶ RUN TEST</button></div>
+  <div id="rep${i}"></div>
+</div>`;}
+
+function commonSideHTML(){return `
+<div class="card plate"><h3>INSPECTION CONTROL</h3>
+  <label class="ctl">판정 임계값 (0.50 = 자동 결정값) <span class="val" id="thrv">0.50</span></label>
+  <input type="range" id="thr" min="0.05" max="0.95" step="0.01" value="0.5">
+  <label class="ctl">검사 영역 (정렬 OFF일 때 중앙 ROI) <span class="val" id="roiv">100%</span></label>
+  <input type="range" id="roi" min="30" max="100" step="5" value="100">
+  <div class="row" style="margin-top:10px"><button id="mode-rgb" onclick="cfg({mode:'rgb'})">RGB</button>
+    <button id="mode-depth" onclick="cfg({mode:'depth'})">DEPTH</button><button id="heat" onclick="cfg({heatmap:!S.heatmap})">HEATMAP</button></div>
+  <div id="depthctl"><label class="ctl">DEPTH NEAR <span class="val" id="dnv">80</span></label>
+    <input type="range" id="dnear" min="20" max="400" step="10">
+    <label class="ctl">DEPTH FAR <span class="val" id="dfv">500</span></label>
+    <input type="range" id="dfar" min="100" max="1000" step="10"></div>
+</div>
+
+<div class="card plate"><details><summary>SETTINGS</summary>
+  <div class="grid2">
+    <label>입력 해상도(px)<input type="number" id="s_image_size" min="128" max="2048" step="32"></label>
+    <label>coreset 비율<input type="number" id="s_coreset" min="0.001" max="1" step="0.01"></label>
+    <label>임계값 정책<select id="s_threshold_policy"><option value="f1">F1 최대</option><option value="recall">Recall 목표</option></select></label>
+    <label>Recall 목표<input type="number" id="s_recall_target" min="0.5" max="1" step="0.01"></label>
+    <label>hold-out 비율<input type="number" id="s_holdout_ratio" min="0.05" max="0.5" step="0.05"></label>
+    <label>σ 배수(불량 없음)<input type="number" id="s_sigma_k" min="1" max="10" step="0.5"></label>
+    <label>크롭 비율(2단계)<input type="number" id="s_crop_frac" min="0.05" max="1" step="0.05"></label>
+    <label>분류기 epoch<input type="number" id="s_cls_epochs" min="1" max="300"></label>
+  </div>
+  <label class="ctl">불량 유형 (쉼표 구분)</label><input type="text" id="s_types" style="width:100%;margin-top:4px">
+  <div class="info"><b>정렬(ArUco 4마커)</b></div>
+  <div class="grid2">
+    <label>사용<select id="a_enabled"><option value="0">OFF</option><option value="1">ON</option></select></label>
+    <label>px/mm<input type="number" id="a_px_per_mm" step="0.5"></label>
+    <label>지그 폭 mm<input type="number" id="a_jig_w"></label><label>지그 높이 mm<input type="number" id="a_jig_h"></label>
+    <label>마커 크기 mm<input type="number" id="a_marker_mm"></label><label>마커 여백 mm<input type="number" id="a_margin"></label>
+    <label>ROI 여유 mm<input type="number" id="a_roi_pad"></label>
+  </div>
+  <div class="info"><b>시험 KPI</b></div>
+  <div class="grid2">
+    <label>지표<select id="k_metric"><option value="recall">Recall(검출율)</option><option value="f1">F1</option>
+      <option value="precision">Precision</option><option value="accuracy">Accuracy</option></select></label>
+    <label>목표 %<input type="number" id="k_target"></label>
+    <label>개발전 %<input type="number" id="k_baseline"></label><label>세계최고 %<input type="number" id="k_sota"></label>
+    <label>최소 시료 수<input type="number" id="k_min_samples"></label><label>최소 유형 수<input type="number" id="k_min_types"></label>
+  </div>
+  <div class="row"><button class="go" onclick="saveSettings()">💾 SAVE SETTINGS</button></div>
+  <div class="tmsg" id="smsg">해상도·coreset·유형 변경 후에는 재학습 필요</div>
+</details></div>
+
+<div class="card plate"><h3>SIGNAL · SCORE</h3><canvas id="osc"></canvas></div>
+<div class="card plate"><h3>EVENT LOG</h3><div class="log" id="log"><div style="text-align:center;color:var(--phos-dim)">NO EVENTS</div></div></div>`;}
+
+function fillSelect(el,opts,keep=true){if(!el)return;const cur=el.value;const h=opts.map(o=>`<option value="${esc(o.v)}">${esc(o.t)}</option>`).join('');
+  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;if(keep&&opts.some(o=>o.v===cur))el.value=cur;}}
+function chips(el,obj){if(!el)return;const h=Object.entries(obj||{}).map(([k,v])=>`<span class="chip">${esc(k)} <b>${v}</b></span>`).join('')||'<span class="chip">-</span>';
+  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}}
+const sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
+
+function reportHTML(i,r){if(!r)return '<div class="res">아직 시험 결과 없음</div>';
+  const k=r.kpi,s1=r.stage1,ci=s1.recall_ci95||[];
+  const pt=Object.entries(r.per_type||{}).map(([t,v])=>`<tr><td>${esc(t)}</td><td>${v.n}</td><td>${v.detected}</td><td>${pct(v.recall)}</td></tr>`).join('');
+  return `<div class="res">
+  <div class="big"><span>${esc(k.metric.toUpperCase())}</span><span class="n">${pct(k.achieved)}</span>
+    <span class="${k.pass?'pass':'fail'}">${k.pass?'목표 달성':'목표 미달'}</span></div>
+  <div>목표 ${k.target}% · 개발전 ${k.baseline}% · 세계최고 ${k.sota}% · Recall 95%CI ${pct(ci[0])}~${pct(ci[1])}</div>
+  <table><tr><th>시료</th><th>정상</th><th>불량</th><th>TP</th><th>FN</th><th>FP</th><th>TN</th></tr>
+    <tr><td>${s1.n}</td><td>${r.n_good}</td><td>${r.n_defect}</td><td>${s1.tp}</td><td>${s1.fn}</td><td>${s1.fp}</td><td>${s1.tn}</td></tr></table>
+  <table><tr><th>Precision</th><th>Recall</th><th>F1</th><th>미탐율</th><th>과검율</th><th>AUROC</th></tr>
+    <tr><td>${pct(s1.precision)}</td><td>${pct(s1.recall)}</td><td>${pct(s1.f1)}</td><td>${pct(s1.fnr)}</td><td>${pct(s1.fpr)}</td><td>${pct(s1.auroc)}</td></tr></table>
+  ${pt?`<table><tr><th>유형</th><th>시료</th><th>검출</th><th>검출율</th></tr>${pt}</table>`:''}
+  ${r.stage2?`<table><tr><th>2단계 유형 정확도</th><th>Macro-F1</th><th>End-to-end</th></tr>
+    <tr><td>${pct(r.stage2.type_accuracy)}</td><td>${pct(r.stage2.macro_f1)}</td><td>${pct(r.stage2.end_to_end_type_accuracy)}</td></tr></table>`:''}
+  <table><tr><th>평균 ms</th><th>표준편차</th><th>P95</th><th>최대</th><th>장치</th></tr>
+    <tr><td>${(r.timing.mean_ms??0).toFixed(1)}</td><td>${(r.timing.std_ms??0).toFixed(1)}</td><td>${(r.timing.p95_ms??0).toFixed(1)}</td>
+    <td>${(r.timing.max_ms??0).toFixed(1)}</td><td>${esc(r.timing.device)}</td></tr></table>
+  ${(r.warnings||[]).map(w=>`<div class="w">⚠ ${esc(w)}</div>`).join('')}
+  <div style="margin-top:6px;color:var(--phos-dim)">${esc(r.created_at)} · ${esc(r.dir)}</div>
+  <div class="row"><button class="sm" onclick="window.open('/api/report/${i}/html','_blank')">📄 REPORT</button>
+    <button class="sm" onclick="location='/api/report/${i}/zip'">⬇ ZIP (json/csv/html)</button></div></div>`;}
+
+function modelInfo(s){const m=s.meta,c=s.calib,k=s.cls;let h='';
+  if(m)h+=`<b>1단계</b> ${esc(m.trained_at)} · 학습 ${m.n_train} / hold-out ${m.n_holdout} · ${m.image_size}px · coreset ${m.coreset} · fit ${m.fit_s}s<br>`;
+  if(c)h+=`<b>임계값</b> ${esc(c.method)} · raw ${(+c.thr).toFixed(4)} (정상 기준 ${(+c.lo).toFixed(4)}) · 정상 ${c.n_normal} / 불량 ${c.n_defect}`+
+    (c.val&&c.val.f1!=null?` · val F1 ${(c.val.f1*100).toFixed(0)}%`:'')+'<br>';
+  if(k)h+=`<b>2단계</b> ${esc((k.classes||[]).join(', '))} · train ${k.train_acc!=null?(k.train_acc*100).toFixed(0)+'%':'-'}`+
+    ` · val ${k.val_acc!=null?(k.val_acc*100).toFixed(0)+'% (n='+k.n_val+')':'-'}`;
+  return h||'학습된 모델 없음';}
 
 async function poll(){
-  try{
-    const d=await(await fetch('/api/status')).json();
-    if(!built&&d.stations.length){
-      document.getElementById('stations').innerHTML=d.stations.map(buildStation).join('');
-      document.getElementById('teach').innerHTML=d.stations.map(buildTeach).join('');
-      built=true;
-    }
-    const pt=document.getElementById('part');pt.className='part p-'+d.part;
-    set('parttxt',d.part);
-    set('k-insp',d.total_inspected.toLocaleString());set('k-def',d.total_defects.toLocaleString());
-    set('k-yield',d.yield.toFixed(1)+'%');set('k-up',fmtUp(d.uptime));lastThr=d.threshold;
-    d.stations.forEach(s=>{
-      setGauge('g'+s.id,s.score);
-      pushOsc(s.id,s.score);
-      const ver=document.getElementById('ver'+s.id);if(ver){ver.textContent=s.label;ver.className='verdict v-'+s.label;}
-      const on=document.getElementById('on'+s.id);if(on){on.className='st-on'+(s.online?' on':'');
-        on.innerHTML='<span class="d"></span>'+(s.online?'ONLINE':'OFFLINE');}
-      const live=s.mode&&s.mode.startsWith('openvino');
-      const mo=document.getElementById('mode'+s.id);if(mo){mo.textContent=live?s.mode.toUpperCase():'MOCK';mo.className='st-mode'+(live?' live':'');}
-      set('fps'+s.id,s.fps.toFixed(1));set('ins'+s.id,s.inspected.toLocaleString());set('cnt'+s.id,s.samples);
-      const t=s.train||{};const bar=document.getElementById('bar'+s.id);
-      if(bar)bar.style.width=Math.round((t.progress||0)*100)+'%';
-      const trn=document.getElementById('trn'+s.id);
-      if(trn)trn.disabled=(t.state==='training');
-      if(t.state==='training')msg(s.id,t.message||'Training...');
-      else if(t.state==='done')msg(s.id,t.message,'ok');
-      else if(t.state==='error')msg(s.id,t.message,'err');
-    });
-    const log=document.getElementById('log');
-    if(d.events.length)log.innerHTML=d.events.map(e=>
-      `<div class="row"><span class="ts">${e.ts}</span><span class="stn">${e.station}</span>`+
-      `<span class="msg">${e.msg} ${(e.score*100).toFixed(0)}%</span></div>`).join('');
-    const md=d.mode||'depth';
-    document.getElementById('mode-depth').classList.toggle('primary',md==='depth');
-    document.getElementById('mode-rgb').classList.toggle('primary',md==='rgb');
-    document.getElementById('depthctl').style.display=md==='depth'?'block':'none';
-    document.getElementById('heat-btn').classList.toggle('primary',!!d.heatmap);
-    drawOsc();
-  }catch(e){}
+  let d; try{d=await(await fetch('/api/status')).json();}catch(e){return;}
+  S=d; lastThr=d.settings.threshold;
+  if(!built){
+    $('stations').innerHTML=d.stations.map(stationHTML).join('');
+    $('side').innerHTML=d.stations.map(sideHTML).join('')+commonSideHTML();
+    bindControls(); built=true;
+  }
+  if(!settingsFilled){fillSettings(d.settings);settingsFilled=true;}
+  $('part').className='part p-'+d.part; set('parttxt',d.part);
+  set('k-insp',d.total_inspected.toLocaleString()); set('k-def',d.total_defects.toLocaleString()); set('k-up',fmtUp(d.uptime));
+  const warns=[];
+  if(!d.deps.anomalib)warns.push('anomalib 미설치 → MOCK 모드 (가짜 점수). 시험·학습 불가');
+  d.stations.forEach(s=>{if(d.deps.anomalib&&!s.real)warns.push(`${s.name}: 학습된 모델 없음 → MOCK 점수 표시 중`);});
+  const b=$('banner'); b.className='banner'+(warns.length?' on':''); b.textContent=warns.map(w=>'⚠ '+w).join('   ');
+  const types=d.settings.defect_types;
+  d.stations.forEach(s=>{const i=s.id,c=s.counts;
+    const lab=s.label==='NO JIG'?'NOJIG':s.label; const ver=$('ver'+i); ver.textContent=s.label; ver.className='verdict v-'+lab;
+    const ty=$('typ'+i); if(s.type&&s.label==='FAIL'){ty.style.display='block';ty.textContent=`${s.type==='_normal'?'normal-like':s.type} ${Math.round((s.type_conf||0)*100)}%`;}else ty.style.display='none';
+    const mo=$('mode'+i); mo.textContent=s.real?s.mode.toUpperCase():'MOCK'; mo.className='tag '+(s.real?'live':'bad');
+    const t2=$('s2tag'+i); t2.textContent=s.has_stage2?'STAGE2 ON':'STAGE2 OFF'; t2.className='tag'+(s.has_stage2?' live':'');
+    set('on'+i,s.online?'● ONLINE':'○ OFFLINE');
+    set('sc'+i,Math.round(s.score*100)+'%'); set('ms'+i,s.ms.toFixed(0)); set('fps'+i,s.fps.toFixed(1)); set('ins'+i,s.inspected.toLocaleString());
+    pushOsc(i,s.score);
+    set('nN'+i,c.normal); set('nD'+i,sum(c.defect)); set('nE'+i,sum(c.eval));
+    chips($('dch'+i),c.defect); chips($('ech'+i),c.eval);
+    fillSelect($('dtype'+i),types.map(t=>({v:t,t:t})));
+    fillSelect($('elab'+i),[{v:'good',t:'good (정상)'}].concat(types.map(t=>({v:t,t:t}))));
+    fillSelect($('esrc'+i),s.eval_sources.map(x=>({v:x.id,t:x.label})));
+    const j=s.job||{}; $('bar'+i).style.width=Math.round((j.progress||0)*100)+'%';
+    if(j.message)msg(i,j.message,j.state==='error'?'err':(j.state==='done'?'ok':''));
+    const busy=j.state==='running';
+    ['tA','t1','t2','tR','tE'].forEach(p=>{const e=$(p+i);if(e)e.disabled=busy||!d.deps.anomalib;});
+    const mi=$('minfo'+i),mh=modelInfo(s); if(mi.dataset.h!==mh){mi.innerHTML=mh;mi.dataset.h=mh;}
+    const rp=$('rep'+i),rh=reportHTML(i,s.report); if(rp.dataset.h!==rh){rp.innerHTML=rh;rp.dataset.h=rh;}
+  });
+  if(d.events.length){const h=d.events.map(e=>`<div class="r"><span class="ts">${e.ts}</span><span>${esc(e.station)}</span><span class="msg">${esc(e.msg)} ${(e.score*100).toFixed(0)}%</span></div>`).join('');
+    const lg=$('log'); if(lg.dataset.h!==h){lg.innerHTML=h;lg.dataset.h=h;}}
+  $('mode-rgb').classList.toggle('go',d.settings.mode==='rgb'); $('mode-depth').classList.toggle('go',d.settings.mode==='depth');
+  $('heat').classList.toggle('go',!!d.heatmap); $('depthctl').style.display=d.settings.mode==='depth'?'block':'none';
+  drawOsc();
 }
+function fmtUp(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}h${m}m`:(m?`${m}m${x}s`:`${x}s`);}
 
-function setMode(m){
-  fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:m})});
+function fillSettings(st){
+  ['image_size','coreset','threshold_policy','recall_target','holdout_ratio','sigma_k','crop_frac','cls_epochs'].forEach(k=>{const e=$('s_'+k);if(e)e.value=st[k];});
+  $('s_types').value=st.defect_types.join(', ');
+  const a=st.align; $('a_enabled').value=a.enabled?'1':'0';
+  ['px_per_mm','jig_w','jig_h','marker_mm','margin','roi_pad'].forEach(k=>$('a_'+k).value=a[k]);
+  ['metric','target','baseline','sota','min_samples','min_types'].forEach(k=>$('k_'+k).value=st.kpi[k]);
+  $('thr').value=st.threshold; set('thrv',(+st.threshold).toFixed(2));
+  const r=st.roi, pctv=Math.round((r[2]-r[0])*100); $('roi').value=pctv; set('roiv',pctv+'%');
+  $('dnear').value=st.depth_near; set('dnv',st.depth_near); $('dfar').value=st.depth_far; set('dfv',st.depth_far);
 }
-let heatOn=false;
-function toggleHeat(){
-  heatOn=!heatOn;
-  fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({heatmap:heatOn})});
+async function saveSettings(){
+  const n=id=>parseFloat($(id).value);
+  const body={image_size:n('s_image_size'),coreset:n('s_coreset'),threshold_policy:$('s_threshold_policy').value,
+    recall_target:n('s_recall_target'),holdout_ratio:n('s_holdout_ratio'),sigma_k:n('s_sigma_k'),crop_frac:n('s_crop_frac'),
+    cls_epochs:n('s_cls_epochs'),defect_types:$('s_types').value.split(',').map(x=>x.trim()).filter(Boolean),
+    align:{enabled:$('a_enabled').value==='1',px_per_mm:n('a_px_per_mm'),jig_w:n('a_jig_w'),jig_h:n('a_jig_h'),
+      marker_mm:n('a_marker_mm'),margin:n('a_margin'),roi_pad:n('a_roi_pad')},
+    kpi:{metric:$('k_metric').value,target:n('k_target'),baseline:n('k_baseline'),sota:n('k_sota'),
+      min_samples:n('k_min_samples'),min_types:n('k_min_types')}};
+  const r=await post('/api/config',body); fillSettings(r.settings);
+  const m=$('smsg'); m.textContent='저장됨 · 해상도/coreset/유형 변경 시 재학습 필요'; m.className='tmsg ok';
 }
+function cfg(b){post('/api/config',b);}
+function bindControls(){
+  $('thr').addEventListener('input',e=>{set('thrv',(+e.target.value).toFixed(2));cfg({threshold:+e.target.value});});
+  $('roi').addEventListener('input',e=>{const p=+e.target.value;set('roiv',p+'%');const m=(1-p/100)/2;cfg({roi:[m,m,1-m,1-m]});});
+  $('dnear').addEventListener('input',e=>{set('dnv',e.target.value);cfg({depth_near:+e.target.value});});
+  $('dfar').addEventListener('input',e=>{set('dfv',e.target.value);cfg({depth_far:+e.target.value});});
+}
+function labelFor(i,kind){return kind==='defect'?$('dtype'+i).value:(kind==='eval'?$('elab'+i).value:'');}
+async function cap(i,kind){
+  try{const r=await post('/api/capture',{station:i,kind,label:labelFor(i,kind)});
+    if(r.error)msg(i,'capture: '+r.error,'err');else msg(i,`captured ${kind} ${labelFor(i,kind)}`);}catch(e){msg(i,'capture failed','err');}
+}
+async function burst(i,kind,n){const lab=labelFor(i,kind);let ok=0;
+  for(let k=0;k<n;k++){try{const r=await post('/api/capture',{station:i,kind,label:lab});if(r.error){msg(i,r.error,'err');break;}ok++;
+    msg(i,`burst ${kind} ${lab} ${k+1}/${n}`);}catch(e){}await new Promise(r=>setTimeout(r,kind==='normal'?200:400));}
+  msg(i,`burst done: +${ok} ${kind} ${lab}`,'ok');
+}
+async function clr(i,kind){const lab=kind==='defect'?$('dtype'+i).value:(kind==='eval'?$('elab'+i).value:null);
+  if(lab&&confirm(`${kind} / ${lab} 라벨만 삭제할까요?`)){await del('/api/dataset',{station:i,kind,label:lab});return;}
+  if(confirm(`${kind} 데이터 전체를 삭제할까요?`+(kind==='eval'?' (업로드한 시험셋 포함)':'')))await del('/api/dataset',{station:i,kind});
+}
+async function trn(i,stage){const r=await post('/api/train',{station:i,stage});if(r.error)msg(i,r.error,'err');}
+async function runEval(i){const src=$('esrc'+i).value;
+  const r=await post('/api/eval',{station:i,source:src,preprocess:src!=='eval'&&$('epre'+i).checked});if(r.error)msg(i,r.error,'err');}
+async function eup(i,el){if(!el.files.length)return;const fd=new FormData();fd.append('file',el.files[0]);msg(i,'uploading test set...');
+  try{const r=await(await fetch(`/api/eval/${i}/upload`,{method:'POST',body:fd})).json();
+    if(r.error)msg(i,r.error,'err');else{msg(i,`uploaded ${r.images} images: `+Object.entries(r.labels).map(([k,v])=>k+' '+v).join(', '),'ok');
+      setTimeout(()=>{const s=$('esrc'+i);if(s)s.value=r.source;},800);}}catch(e){msg(i,'upload failed','err');}el.value='';}
+async function mup(i,el){if(!el.files.length)return;const fd=new FormData();fd.append('file',el.files[0]);
+  try{const r=await(await fetch(`/api/model/${i}/upload`,{method:'POST',body:fd})).json();msg(i,r.ok?'model applied':('load failed '+(r.error||'')),r.ok?'ok':'err');}
+  catch(e){msg(i,'upload failed','err');}el.value='';}
 
 const OSC={hist:{},max:120,colors:['#79e07a','#ffae20','#5ad0ff','#ff6a4a']};
-function pushOsc(id,score){const a=(OSC.hist[id]=OSC.hist[id]||[]);a.push(Math.max(0,Math.min(1,score)));
-  if(a.length>OSC.max)a.shift();}
-function drawOsc(){
-  const c=document.getElementById('osc');if(!c)return;
-  const w=c.clientWidth||300,h=92;if(c.width!==w)c.width=w;c.height=h;
-  const x=c.getContext('2d');x.clearRect(0,0,w,h);
-  x.strokeStyle='rgba(121,224,122,.10)';x.lineWidth=1;
-  for(let g=0;g<=4;g++){const y=g/4*h;x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke();}
-  for(let g=0;g<=6;g++){const px=g/6*w;x.beginPath();x.moveTo(px,0);x.lineTo(px,h);x.stroke();}
-  const ty=h-lastThr*h;x.strokeStyle='rgba(255,90,58,.85)';x.setLineDash([4,3]);x.lineWidth=1.5;
-  x.beginPath();x.moveTo(0,ty);x.lineTo(w,ty);x.stroke();x.setLineDash([]);
-  const ids=Object.keys(OSC.hist);let lastV=0;
-  ids.forEach((id,ci)=>{const a=OSC.hist[id];if(a.length<2)return;lastV=a[a.length-1];
-    const col=OSC.colors[ci%OSC.colors.length];
-    x.strokeStyle=col;x.lineWidth=2;x.shadowColor=col;x.shadowBlur=6;x.beginPath();
-    a.forEach((v,i)=>{const px=i/(OSC.max-1)*w,py=h-v*h;i?x.lineTo(px,py):x.moveTo(px,py);});
-    x.stroke();x.shadowBlur=0;});
-  const now=document.getElementById('osc-now');if(now)now.textContent=Math.round(lastV*100)+'%';
-}
+function pushOsc(id,v){const a=(OSC.hist[id]=OSC.hist[id]||[]);a.push(Math.max(0,Math.min(1,v)));if(a.length>OSC.max)a.shift();}
+function drawOsc(){const c=$('osc');if(!c)return;const w=c.clientWidth||300,h=80;c.width=w;c.height=h;const x=c.getContext('2d');
+  x.strokeStyle='rgba(121,224,122,.1)';for(let g=0;g<=4;g++){x.beginPath();x.moveTo(0,g/4*h);x.lineTo(w,g/4*h);x.stroke();}
+  x.strokeStyle='rgba(255,90,58,.85)';x.setLineDash([4,3]);x.beginPath();x.moveTo(0,h-lastThr*h);x.lineTo(w,h-lastThr*h);x.stroke();x.setLineDash([]);
+  Object.keys(OSC.hist).forEach((id,ci)=>{const a=OSC.hist[id];if(a.length<2)return;x.strokeStyle=OSC.colors[ci%4];x.lineWidth=2;x.beginPath();
+    a.forEach((v,k)=>{const px=k/(OSC.max-1)*w,py=h-v*h;k?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();});}
 
-async function capture(i){
-  const b=document.getElementById('cap'+i);b.disabled=true;
-  try{const d=await(await fetch('/api/capture',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({station:i})})).json();
-    set('cnt'+i,d.count);msg(i,`Captured +${d.saved} (total ${d.count})`);}catch(e){msg(i,'Capture failed','err');}
-  b.disabled=false;
-}
-async function burst(i){
-  const b=document.getElementById('burst'+i), cb=document.getElementById('cap'+i);
-  b.disabled=true; cb.disabled=true;
-  for(let k=0;k<30;k++){
-    try{const d=await(await fetch('/api/capture',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({station:i})})).json(); set('cnt'+i,d.count); msg(i,`Burst ${k+1}/30 (total ${d.count})`);}catch(e){}
-    await new Promise(r=>setTimeout(r,200));
-  }
-  msg(i,'Burst done','ok'); b.disabled=false; cb.disabled=false;
-}
-async function train(i){
-  await fetch('/api/train',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({station:i})});
-  msg(i,'Training started...');
-}
-async function clearDS(sel){
-  if(!confirm('Delete the dataset?'))return;
-  await fetch('/api/dataset',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({station:sel})});
-}
-function dl(i){ window.location='/api/model/'+i+'/download'; }
-async function recal(i,kind){
-  const lbl=kind==='anomaly'?'DEFECT':'NORMAL';
-  msg(i,`Calibrating ${lbl} baseline - keep ${lbl} in view`);
-  try{const r=await(await fetch('/api/calibrate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({station:i,kind:kind})})).json();
-    if(r.error)msg(i,'Cannot calibrate: '+r.error,'err');}catch(e){msg(i,'Calibrate request failed','err');}
-}
-async function up(i,el){
-  if(!el.files.length)return;
-  const fd=new FormData(); fd.append('file', el.files[0]);
-  msg(i,'Loading model...');
-  try{const r=await(await fetch('/api/model/'+i+'/upload',{method:'POST',body:fd})).json();
-    msg(i, r.ok?'Model applied':('Apply failed: '+(r.error||'')), r.ok?'ok':'err');}
-  catch(e){msg(i,'Upload failed','err');}
-  el.value='';
-}
-
-document.getElementById('thr').addEventListener('input',e=>{
-  const v=parseFloat(e.target.value);document.getElementById('thrval').textContent=v.toFixed(2);
-  fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({threshold:v})});
-});
-document.getElementById('roi').addEventListener('input',e=>{
-  const pct=parseInt(e.target.value);document.getElementById('roival').textContent=pct+'%';
-  const f=pct/100,m=(1-f)/2;
-  fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({roi:[m,m,1-m,1-m]})});
-});
-document.getElementById('dnear').addEventListener('input',e=>{
-  const v=parseInt(e.target.value);document.getElementById('dnval').textContent=v+'mm';
-  fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({depth_near:v})});
-});
-document.getElementById('dfar').addEventListener('input',e=>{
-  const v=parseInt(e.target.value);document.getElementById('dfval').textContent=v+'mm';
-  fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({depth_far:v})});
-});
-setInterval(()=>document.getElementById('clock').textContent=new Date().toTimeString().slice(0,8),1000);
-setInterval(poll,500);poll();
+setInterval(()=>$('clock').textContent=new Date().toTimeString().slice(0,8),1000);
+setInterval(poll,700); poll();
 </script>
 </body>
 </html>

@@ -1,6 +1,10 @@
 # runtime artifacts
 dataset/
 models/
+reports/
+results/
+settings.json
+settings.json.tmp
 
 # python
 __pycache__/

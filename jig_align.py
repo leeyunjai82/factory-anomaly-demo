@@ -110,11 +110,15 @@ class JigAligner:
                     found[i] = c.reshape(4, 2).astype(np.float32)
         return found
 
-    def align(self, bgr):
+    def align(self, bgr, target=None):
         """
+        Detect markers on `bgr`, warp `target` (default: bgr itself).
+        `target` must be pixel-aligned with `bgr` (e.g. depth aligned to color).
         Returns (aligned_img, info). aligned_img is None on failure.
         info: {ok, markers, reproj_mm, reason}
         """
+        if target is None:
+            target = bgr
         found = self.detect(bgr)
         info = {"ok": False, "markers": sorted(found), "reproj_mm": None, "reason": ""}
         if len(found) < self.min_markers:
@@ -145,7 +149,7 @@ class JigAligner:
                       [0, 0, 1]], np.float64)
         out_w = int(round((x1 - x0) * self.ppm))
         out_h = int(round((y1 - y0) * self.ppm))
-        warped = cv2.warpPerspective(bgr, S @ H, (out_w, out_h),
+        warped = cv2.warpPerspective(target, S @ H, (out_w, out_h),
                                      flags=cv2.INTER_CUBIC,
                                      borderMode=cv2.BORDER_REPLICATE)
         info["ok"] = True
