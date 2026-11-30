@@ -3,146 +3,179 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Anomaly Inspection Unit</title>
+<title>불량 검사 HMI</title>
 <style>
   :root{
-    --metal:#8f8a74; --metal2:#736e58; --metal-hi:#aca690; --metal-lo:#524d3b;
-    --ink:#1f1c12; --phos:#79e07a; --phos-dim:#3c6b48;
-    --nixie:#ff8a2a; --amber:#ffae20; --red:#d23a22; --green:#4f9e4a; --hazard:#c4a02a;
+    --bg:#f4f6f9; --panel:#ffffff; --panel2:#f8fafc; --line:#e3e8ef; --text:#0f172a; --muted:#64748b;
+    --accent:#2563eb; --accent-soft:#e8efff; --ok:#16a34a; --ok-soft:#e7f6ec; --bad:#dc2626; --bad-soft:#fdecec;
+    --warn:#d97706; --warn-soft:#fff4e0; --shadow:0 1px 2px rgba(15,23,42,.06),0 2px 8px rgba(15,23,42,.04);
+    --video:#0b1220;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#0b1018; --panel:#121925; --panel2:#0f1520; --line:#222c3b; --text:#e5e9f0; --muted:#8b97a8;
+      --accent:#5b8cff; --accent-soft:#18233a; --ok:#22c55e; --ok-soft:#10261a; --bad:#f05252; --bad-soft:#2a1416;
+      --warn:#f59e0b; --warn-soft:#2a1f0c; --shadow:none; --video:#05080e;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0b1018; --panel:#121925; --panel2:#0f1520; --line:#222c3b; --text:#e5e9f0; --muted:#8b97a8;
+    --accent:#5b8cff; --accent-soft:#18233a; --ok:#22c55e; --ok-soft:#10261a; --bad:#f05252; --bad-soft:#2a1416;
+    --warn:#f59e0b; --warn-soft:#2a1f0c; --shadow:none; --video:#05080e;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:"Consolas","Lucida Console",monospace;color:var(--ink);min-height:100vh;
-    background:repeating-linear-gradient(58deg,rgba(0,0,0,.05) 0 1px,transparent 1px 7px),
-      linear-gradient(180deg,#7e7960,#605b46);}
-  .hazard{height:12px;background:repeating-linear-gradient(45deg,#17140c 0 17px,var(--hazard) 17px 34px);opacity:.82}
-  .console{display:flex;flex-direction:column;gap:10px;padding:12px}
-  .plate{background:linear-gradient(180deg,var(--metal-hi),var(--metal) 14%,var(--metal2));
-    border:1px solid var(--metal-lo);border-radius:5px;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -3px 7px rgba(0,0,0,.4),0 3px 6px rgba(0,0,0,.45)}
-  .topbar{display:flex;align-items:center;gap:14px;padding:11px 16px;flex-wrap:wrap}
-  .brand{font-size:15px;font-weight:700;letter-spacing:3px;text-shadow:0 1px 0 rgba(255,255,255,.32)}
-  .brand small{display:block;font-weight:400;font-size:9px;letter-spacing:1.5px;color:#4a4636;margin-top:3px}
-  .tube{background:radial-gradient(ellipse at 50% 120%,#2a1606,#0a0703 70%);border:2px solid #000;border-radius:5px;
-    box-shadow:inset 0 2px 6px rgba(0,0,0,.85)}
-  .clock{font-size:20px;font-weight:700;color:var(--nixie);letter-spacing:3px;padding:4px 12px;text-shadow:0 0 8px rgba(255,138,42,.85)}
-  .kpis{display:flex;gap:8px;flex-wrap:wrap}
-  .kpi{padding:4px 10px;min-width:76px;text-align:right}
-  .kpi .v{font-size:17px;font-weight:700;color:var(--nixie);text-shadow:0 0 7px rgba(255,138,42,.8)}
-  .kpi .l{font-size:8px;letter-spacing:1.5px;color:#7a5a30}
-  .part{margin-left:auto;display:flex;align-items:center;gap:12px;padding:7px 16px;border-radius:5px;border:2px solid #000;
-    background:linear-gradient(#9a9580,#6f6a54)}
-  .part .dot{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),currentColor 55%,rgba(0,0,0,.5));
-    box-shadow:0 0 14px currentColor}
-  .part small{display:block;font-size:8px;letter-spacing:2px;font-weight:700;color:#3c3829}
-  #parttxt{font-size:18px;font-weight:800;letter-spacing:3px}
-  .p-PASS{color:var(--green)} .p-IDLE,.p-init{color:var(--amber)}
-  .p-FAIL{color:var(--red);animation:lamp 1s steps(1) infinite}
-  @keyframes lamp{50%{filter:brightness(.35)}} @keyframes blink{50%{opacity:.45}}
-  .banner{display:none;padding:9px 14px;border:2px solid #000;border-radius:5px;font-weight:700;font-size:12px;
-    letter-spacing:1px;color:#fff;background:repeating-linear-gradient(45deg,#8a1c12 0 14px,#a8261a 14px 28px)}
+  body{font-family:"Pretendard","Inter","Segoe UI","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    background:var(--bg);color:var(--text);font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:1600px;margin:0 auto;padding:16px}
+
+  header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .title{font-size:18px;font-weight:700;letter-spacing:-.2px}
+  .title small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}
+  .stats{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 14px;min-width:92px;box-shadow:var(--shadow)}
+  .stat .v{font-size:17px;font-weight:700}
+  .stat .l{font-size:11px;color:var(--muted)}
+  .verdict-pill{display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:10px;font-weight:700;font-size:16px;
+    border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);min-width:140px}
+  .verdict-pill .dot{width:12px;height:12px;border-radius:50%;background:var(--muted)}
+  .verdict-pill small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+  .vp-PASS{background:var(--ok-soft);border-color:transparent;color:var(--ok)} .vp-PASS .dot{background:var(--ok)}
+  .vp-FAIL{background:var(--bad-soft);border-color:transparent;color:var(--bad)} .vp-FAIL .dot{background:var(--bad);animation:pulse 1s infinite}
+  .vp-IDLE,.vp-init{color:var(--warn)} .vp-IDLE .dot,.vp-init .dot{background:var(--warn)}
+  @keyframes pulse{50%{opacity:.35}}
+
+  .banner{display:none;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:var(--bad-soft);color:var(--bad);
+    font-weight:600;border:1px solid color-mix(in srgb,var(--bad) 30%,transparent)}
   .banner.on{display:block}
 
-  .main{display:flex;gap:10px;align-items:flex-start}
-  .stations{display:flex;flex-direction:column;gap:10px;flex:1;min-width:0;position:sticky;top:10px}
-  .station{padding:10px}
-  .st-head{display:flex;align-items:center;gap:10px;padding:0 4px 9px;flex-wrap:wrap}
-  .st-name{font-weight:700;letter-spacing:2px;font-size:14px}
-  .tag{font-size:9px;letter-spacing:1px;color:#5a5440;border:1px solid var(--metal-lo);padding:2px 7px;border-radius:2px;background:rgba(0,0,0,.08)}
-  .tag.live{color:#10180e;background:var(--green);border-color:#2c5e26}
-  .tag.bad{color:#fff;background:var(--red);border-color:#5e1a10}
-  .st-on{margin-left:auto;font-size:10px;letter-spacing:1px;color:#5a5440}
-  .feed{position:relative;background:#000;border-radius:10px;overflow:hidden;border:5px solid #100e09;aspect-ratio:4/3;max-height:62vh}
-  .feed img{width:100%;height:100%;object-fit:contain;display:block}
-  .verdict{position:absolute;top:40px;left:10px;padding:4px 13px;border-radius:2px;font-weight:800;font-size:16px;
-    letter-spacing:3px;border:2px solid;background:rgba(5,16,10,.8)}
-  .v-PASS{color:var(--green);border-color:var(--green)}
-  .v-FAIL{color:var(--red);border-color:var(--red);animation:blink .7s infinite}
-  .v-IDLE,.v-NOJIG{color:#ffae20;border-color:#8a6a20}
-  .typetag{position:absolute;top:40px;right:10px;padding:4px 10px;font-weight:800;font-size:14px;color:#00c8ff;
-    border:2px solid #00c8ff;background:rgba(0,10,16,.8);display:none}
-  .st-foot{display:flex;align-items:center;gap:16px;margin-top:9px;border-radius:4px;border:2px solid #000;padding:6px 12px;
-    background:radial-gradient(ellipse at 50% 120%,#16201a,#060c08 75%);flex-wrap:wrap}
-  .m .v{font-size:16px;font-weight:700;color:var(--nixie);text-shadow:0 0 7px rgba(255,138,42,.7)}
-  .m .l{font-size:8px;color:#7a5a30;letter-spacing:1.5px}
+  .main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+  .ph{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .ph h2{font-size:14px;font-weight:700}
+  .pb{padding:14px}
+  .left{display:flex;flex-direction:column;gap:14px;min-width:0}
 
-  .side{width:400px;display:flex;flex-direction:column;gap:10px;flex-shrink:0}
-  .card{padding:13px}
-  .card h3{font-size:11px;letter-spacing:3px;margin-bottom:10px;font-weight:700;text-shadow:0 1px 0 rgba(255,255,255,.3);
-    border-bottom:1px solid var(--metal-lo);padding-bottom:6px;display:flex;justify-content:space-between;align-items:center}
-  .card h3 .step{font-size:9px;letter-spacing:1px;color:#4a4636}
-  .blk{border:1px solid var(--metal-lo);border-radius:3px;padding:9px;margin-bottom:8px;background:linear-gradient(#928d77,#7a7560)}
-  .blk .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:11px;font-weight:700;letter-spacing:1px}
-  .cnt{color:var(--nixie);font-size:13px;background:radial-gradient(ellipse at 50% 120%,#2a1606,#0a0703);
-    border:1px solid #000;padding:1px 7px;border-radius:3px;text-shadow:0 0 6px rgba(255,138,42,.8)}
-  .row{display:flex;gap:6px;margin-top:6px;align-items:center}
-  button{flex:1;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;color:#ece6d4;padding:8px 5px;
-    border:1px solid #000;border-radius:5px;background:linear-gradient(#514e44,#322f27);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 4px rgba(0,0,0,.55),0 0 0 2px #1a1812}
-  button:hover{filter:brightness(1.12)} button:active{transform:translateY(1px)}
-  button:disabled{opacity:.42;cursor:not-allowed}
-  button.go{background:linear-gradient(#3f9e4a,#1f6128);color:#e9fae8}
-  button.warn{background:linear-gradient(#cf941c,#7e520a);color:#fff3da}
-  button.red{background:linear-gradient(#cc4026,#8a1c12);color:#ffeae6}
-  button.sm{flex:0 0 auto;padding:6px 8px;font-size:10px}
-  select,input[type=text],input[type=number]{font-family:inherit;font-size:11px;padding:6px;border:1px solid #000;border-radius:3px;
-    background:#1b1a14;color:#f0e9d2;min-width:0}
-  select{flex:1}
-  .chips{display:flex;flex-wrap:wrap;gap:4px;font-size:10px}
-  .chip{background:#1b1a14;color:#d8cfb4;border:1px solid #000;border-radius:3px;padding:2px 6px}
-  .chip b{color:var(--nixie)}
-  .bar{height:8px;background:#060c08;border:1px solid #000;border-radius:3px;overflow:hidden;margin-top:8px}
-  .bar>i{display:block;height:100%;width:0;background:linear-gradient(var(--nixie),#a85a10);transition:width .3s}
-  .tmsg{font-size:10px;color:#3a372a;margin-top:5px;min-height:13px;word-break:break-all}
-  .tmsg.err{color:#8a1c12;font-weight:700} .tmsg.ok{color:#164d1e;font-weight:700}
-  .info{font-size:10px;color:#2e2b20;line-height:1.55;margin-top:6px}
-  .info b{color:#1f1c12}
-  label.ctl{display:block;font-size:11px;margin-top:10px;letter-spacing:1px}
-  .val{float:right;color:var(--nixie);font-weight:700;background:#0a0703;border:1px solid #000;padding:0 6px;border-radius:3px}
-  input[type=range]{width:100%;margin-top:6px}
-  .res{background:radial-gradient(ellipse at 50% 50%,#06120b,#030805 90%);border:3px solid #100e09;border-radius:6px;
-    color:var(--phos);font-size:11px;padding:9px;margin-top:8px}
-  .res .big{display:flex;align-items:baseline;gap:10px}
-  .res .big .n{font-size:30px;font-weight:800;color:var(--nixie);text-shadow:0 0 9px rgba(255,138,42,.7)}
-  .res .pass{color:#7dff7a;font-weight:800;font-size:16px} .res .fail{color:#ff6a4a;font-weight:800;font-size:16px}
-  .res table{width:100%;border-collapse:collapse;margin-top:7px}
-  .res th,.res td{border:1px solid rgba(121,224,122,.2);padding:3px 4px;text-align:center;font-size:10px}
-  .res th{color:var(--phos-dim);font-weight:400}
-  .res .w{color:#ffae20;margin-top:6px}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-top:6px}
-  .grid2 label{font-size:10px;display:flex;flex-direction:column;gap:3px}
-  details summary{cursor:pointer;font-size:11px;letter-spacing:2px;font-weight:700}
-  .log{max-height:180px;overflow-y:auto;font-size:11px;line-height:1.7;padding:8px;border:3px solid #100e09;border-radius:6px;
-    background:#030805;color:var(--phos)}
-  .log .r{display:flex;gap:8px;border-bottom:1px solid rgba(121,224,122,.1)}
-  .log .ts{color:var(--phos-dim)} .log .msg{color:#ff6a4a;margin-left:auto;font-weight:700}
-  canvas#osc{width:100%;height:80px;display:block;border:3px solid #100e09;border-radius:6px;background:#030805}
-  @media (max-width:980px){.main{flex-direction:column}.side{width:100%}.stations{position:static;width:100%}}
+  .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+  .badge.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+  .badge.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+  .badge.info{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+  .online{margin-left:auto;font-size:12px;color:var(--muted)}
+
+  .feed{position:relative;background:var(--video);border-radius:10px;overflow:hidden;aspect-ratio:4/3;max-height:64vh;margin:0 auto}
+  .feed img{width:100%;height:100%;object-fit:contain;display:block}
+  .overlay{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;align-items:center;pointer-events:none}
+  .vbadge{padding:6px 14px;border-radius:8px;font-weight:800;font-size:18px;color:#fff;background:rgba(100,116,139,.85)}
+  .vbadge.PASS{background:rgba(22,163,74,.9)} .vbadge.FAIL{background:rgba(220,38,38,.92)} .vbadge.NOJIG{background:rgba(217,119,6,.9)}
+  .tbadge{display:none;padding:6px 12px;border-radius:8px;font-weight:700;font-size:14px;color:#fff;background:rgba(37,99,235,.9)}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+  .metric{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+  .metric .v{font-size:18px;font-weight:700} .metric .l{font-size:11px;color:var(--muted)}
+  .scorebar{height:6px;border-radius:3px;background:var(--line);margin-top:6px;position:relative;overflow:hidden}
+  .scorebar i{position:absolute;left:0;top:0;bottom:0;background:var(--ok);border-radius:3px;transition:width .2s}
+  .scorebar b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--text);opacity:.5}
+
+  .bottom{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  canvas#osc{width:100%;height:120px;display:block}
+  .log{max-height:150px;overflow-y:auto;font-size:12px}
+  .log .r{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .log .ts{color:var(--muted)} .log .msg{margin-left:auto;color:var(--bad);font-weight:600}
+  .empty{color:var(--muted);text-align:center;padding:16px 0}
+
+  .tabs{display:flex;gap:4px;padding:6px;border-bottom:1px solid var(--line);background:var(--panel2);border-radius:12px 12px 0 0}
+  .tab{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:9px 6px;border-radius:8px;cursor:pointer}
+  .tab:hover{color:var(--text)}
+  .tab.on{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+  .pane{display:none;padding:14px}
+  .pane.on{display:block}
+
+  .sec{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+  .sec:last-child{margin-bottom:0}
+  .sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .sh h3{font-size:13px;font-weight:700}
+  .count{font-size:15px;font-weight:700;color:var(--accent)}
+  .row{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px}
+  button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;padding:8px 12px;border:1px solid var(--line);
+    background:var(--panel);color:var(--text);transition:background .15s,border-color .15s;flex:1;white-space:nowrap}
+  button:hover{border-color:var(--accent)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{filter:brightness(1.08)}
+  button.ghost{flex:0 0 auto;color:var(--muted)}
+  button.danger{flex:0 0 auto;color:var(--bad)}
+  button.danger:hover{border-color:var(--bad)}
+  button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  select,input[type=text],input[type=number]{font:inherit;padding:7px 9px;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel);color:var(--text);min-width:0}
+  select{flex:1.6;min-width:120px}
+  input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .chip{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+  .chip b{color:var(--text);margin-left:3px}
+  .progress{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:12px}
+  .progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+  .tmsg{font-size:12px;color:var(--muted);margin-top:6px;min-height:16px;word-break:break-word}
+  .tmsg.err{color:var(--bad)} .tmsg.ok{color:var(--ok)}
+  .kv{font-size:12px;color:var(--muted);line-height:1.7}
+  .kv b{color:var(--text);font-weight:600}
+
+  .res{margin-top:12px}
+  .hero{display:flex;align-items:center;gap:14px;padding:14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+  .hero .n{font-size:32px;font-weight:800;letter-spacing:-1px}
+  .hero .l{font-size:12px;color:var(--muted)}
+  .hero .verdict{margin-left:auto;font-weight:700;padding:6px 12px;border-radius:8px}
+  .hero .verdict.pass{background:var(--ok-soft);color:var(--ok)} .hero .verdict.fail{background:var(--bad-soft);color:var(--bad)}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
+  th,td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:500;font-size:11px}
+  .warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:12px}
+  .meta{font-size:11px;color:var(--muted);margin-top:8px}
+
+  label.ctl{display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-top:14px}
+  label.ctl:first-child{margin-top:0}
+  label.ctl span{color:var(--accent)}
+  input[type=range]{width:100%;margin-top:6px;accent-color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid2 label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+  .subt{font-size:12px;font-weight:700;margin:16px 0 8px}
+  .check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);flex:0 0 auto}
+
+  @media (max-width:1100px){.main{grid-template-columns:1fr}.bottom{grid-template-columns:1fr}}
+  @media (max-width:600px){.wrap{padding:16px}.metrics{grid-template-columns:repeat(2,1fr)}.stats{margin-left:0}
+    .verdict-pill{width:100%}}
 </style>
 </head>
 <body>
-<div class="hazard"></div>
-<div class="console">
-  <div class="topbar plate">
-    <div class="brand">▣ ANOMALY INSPECTION UNIT<small>2-STAGE · PATCHCORE + TYPE CLASSIFIER · OPENVINO</small></div>
-    <div class="clock tube" id="clock">--:--:--</div>
-    <div class="kpis">
-      <div class="kpi tube"><div class="v" id="k-insp">0</div><div class="l">FRAMES</div></div>
-      <div class="kpi tube"><div class="v" id="k-def">0</div><div class="l">DEFECTS</div></div>
-      <div class="kpi tube"><div class="v" id="k-up">0s</div><div class="l">UPTIME</div></div>
+<div class="wrap">
+  <header>
+    <div class="title">불량 검사 HMI<small>1단계 PatchCore 이상탐지 · 2단계 불량 유형 분류 · OpenVINO</small></div>
+    <div class="stats">
+      <div class="stat"><div class="v num" id="k-insp">0</div><div class="l">검사 프레임</div></div>
+      <div class="stat"><div class="v num" id="k-def">0</div><div class="l">불량 판정</div></div>
+      <div class="stat"><div class="v num" id="k-up">0s</div><div class="l">가동 시간</div></div>
+      <div class="stat"><div class="v num" id="clock">--:--:--</div><div class="l">현재 시각</div></div>
     </div>
-    <div class="part p-init" id="part"><span class="dot"></span><span><small>PART VERDICT</small><span id="parttxt">INIT</span></span></div>
-  </div>
+    <div class="verdict-pill vp-init" id="part"><span class="dot"></span><span><small>현재 판정</small><span id="parttxt">INIT</span></span></div>
+  </header>
   <div class="banner" id="banner"></div>
 
   <div class="main">
-    <div class="stations" id="stations"></div>
-    <div class="side" id="side"></div>
+    <div class="left">
+      <div id="stations"></div>
+      <div class="bottom">
+        <div class="panel"><div class="ph"><h2>이상 점수 추이</h2><span class="badge" id="thrbadge">임계 0.50</span></div>
+          <div class="pb"><canvas id="osc"></canvas></div></div>
+        <div class="panel"><div class="ph"><h2>이벤트</h2></div>
+          <div class="pb"><div class="log" id="log"><div class="empty">이벤트 없음</div></div></div></div>
+      </div>
+    </div>
+    <div class="panel" id="side"></div>
   </div>
 </div>
-<div class="hazard"></div>
 
 <script>
-let built=false, S=null, lastThr=0.5, settingsFilled=false;
+let built=false, S=null, lastThr=0.5, settingsFilled=false, CUR=0;
 const $=id=>document.getElementById(id);
 const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
 const del=(u,b)=>fetch(u,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
@@ -150,186 +183,200 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pct=v=>v==null?'-':(+v).toFixed(1)+'%';
 function set(id,v){const e=$(id);if(e&&e.textContent!==String(v))e.textContent=v;}
 function msg(i,t,cls){const m=$('msg'+i);if(m){m.textContent=t;m.className='tmsg'+(cls?' '+cls:'');}}
+function html(el,h){if(el&&el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}}
 
-function stationHTML(s){return `<div class="station plate">
-  <div class="st-head"><span class="st-name">${esc(s.name)}</span>
-    <span class="tag" id="mode${s.id}">MOCK</span><span class="tag" id="s2tag${s.id}">STAGE2 OFF</span>
-    <span class="st-on" id="on${s.id}">OFFLINE</span></div>
-  <div class="feed"><img src="/stream/${s.id}" alt="${esc(s.name)}">
-    <div class="verdict v-IDLE" id="ver${s.id}">IDLE</div><div class="typetag" id="typ${s.id}"></div></div>
-  <div class="st-foot">
-    <div class="m"><div class="v" id="sc${s.id}">0%</div><div class="l">SCORE</div></div>
-    <div class="m"><div class="v" id="ms${s.id}">0</div><div class="l">MS / FRAME</div></div>
-    <div class="m"><div class="v" id="fps${s.id}">0</div><div class="l">FPS</div></div>
-    <div class="m"><div class="v" id="ins${s.id}">0</div><div class="l">COUNT</div></div>
+function stationHTML(s){return `<div class="panel">
+  <div class="ph"><h2>${esc(s.name)}</h2><span class="badge" id="mode${s.id}">MOCK</span>
+    <span class="badge" id="s2tag${s.id}">2단계 OFF</span><span class="online" id="on${s.id}">오프라인</span></div>
+  <div class="pb">
+    <div class="feed"><img src="/stream/${s.id}" alt="${esc(s.name)} 영상">
+      <div class="overlay"><span class="vbadge" id="ver${s.id}">IDLE</span><span class="tbadge" id="typ${s.id}"></span></div></div>
+    <div class="metrics">
+      <div class="metric"><div class="v num" id="sc${s.id}">0%</div><div class="l">이상 점수</div>
+        <div class="scorebar"><i id="scb${s.id}"></i><b id="sct${s.id}" style="left:50%"></b></div></div>
+      <div class="metric"><div class="v num" id="ms${s.id}">0</div><div class="l">처리 시간 (ms)</div></div>
+      <div class="metric"><div class="v num" id="fps${s.id}">0</div><div class="l">FPS</div></div>
+      <div class="metric"><div class="v num" id="ins${s.id}">0</div><div class="l">검사 수</div></div>
+    </div>
   </div></div>`;}
 
 function sideHTML(s){const i=s.id; return `
-<div class="card plate"><h3>① DATA COLLECTION <span class="step">${esc(s.name)}</span></h3>
-  <div class="blk"><div class="hd">NORMAL (정상품) <span class="cnt" id="nN${i}">0</span></div>
-    <div class="row"><button onclick="cap(${i},'normal')">📷 CAPTURE</button><button onclick="burst(${i},'normal',30)">🔁 BURST 30</button>
-      <button class="sm red" onclick="clr(${i},'normal')">🗑</button></div>
-    <div class="info">부품을 바꾸거나 다시 놓을 때마다 BURST 1회 → 버스트 단위로 hold-out 분리됨. 권장 150~300장.</div></div>
-  <div class="blk"><div class="hd">DEFECT (불량 샘플) <span class="cnt" id="nD${i}">0</span></div>
-    <div class="row"><select id="dtype${i}"></select><button onclick="cap(${i},'defect')">📷 CAPTURE</button>
-      <button onclick="burst(${i},'defect',5)">🔁 ×5</button><button class="sm red" onclick="clr(${i},'defect')">🗑</button></div>
-    <div class="chips" id="dch${i}" style="margin-top:6px"></div>
-    <div class="info">임계값 결정(1단계)과 유형 분류기 학습(2단계)에 사용. 유형별 3장 이상 필요, 10장 이상 권장.</div></div>
+<div class="tabs">
+  <button class="tab on" data-t="data">데이터</button><button class="tab" data-t="train">학습</button>
+  <button class="tab" data-t="test">시험</button><button class="tab" data-t="ctl">설정</button>
 </div>
 
-<div class="card plate"><h3>② TRAINING <span class="step">${esc(s.name)}</span></h3>
-  <div class="row"><button class="go" id="tA${i}" onclick="trn(${i},'all')">▶ TRAIN ALL</button></div>
-  <div class="row"><button id="t1${i}" onclick="trn(${i},'1')">STAGE 1</button><button id="t2${i}" onclick="trn(${i},'2')">STAGE 2</button>
-    <button class="warn" id="tR${i}" onclick="trn(${i},'recal')">RE-CAL</button></div>
-  <div class="bar"><i id="bar${i}"></i></div><div class="tmsg" id="msg${i}">-</div>
-  <div class="info" id="minfo${i}"></div>
-  <div class="row"><button class="sm" onclick="location='/api/model/${i}/download'">⬇ SAVE MODEL</button>
-    <button class="sm" onclick="$('mup${i}').click()">⬆ LOAD MODEL</button>
-    <input type="file" id="mup${i}" accept=".zip" style="display:none" onchange="mup(${i},this)"></div>
+<div class="pane on" id="pane-data">
+  <div class="sec"><div class="sh"><h3>정상품</h3><span class="count num" id="nN${i}">0</span></div>
+    <div class="row"><button onclick="cap(${i},'normal')">촬영</button><button class="primary" onclick="burst(${i},'normal',30)">연속 30장</button>
+      <button class="danger" onclick="clr(${i},'normal')" title="삭제">삭제</button></div>
+    <div class="hint">부품을 바꾸거나 다시 놓을 때마다 연속 촬영 1회. 연속 촬영 단위로 검증용(hold-out)이 분리됩니다. 권장 150~300장.</div></div>
+  <div class="sec"><div class="sh"><h3>불량 샘플</h3><span class="count num" id="nD${i}">0</span></div>
+    <div class="row"><select id="dtype${i}"></select><button onclick="cap(${i},'defect')">촬영</button>
+      <button onclick="burst(${i},'defect',5)">×5</button><button class="danger" onclick="clr(${i},'defect')">삭제</button></div>
+    <div class="chips" id="dch${i}"></div>
+    <div class="hint">1단계 임계값 결정과 2단계 유형 분류기 학습에 사용. 유형별 3장 이상, 10장 이상 권장.</div></div>
 </div>
 
-<div class="card plate"><h3>③ TEST (시험) <span class="step">${esc(s.name)}</span></h3>
-  <div class="blk"><div class="hd">시험 시료 수집 <span class="cnt" id="nE${i}">0</span></div>
-    <div class="row"><select id="elab${i}"></select><button onclick="cap(${i},'eval')">📷 CAPTURE</button>
-      <button onclick="burst(${i},'eval',5)">🔁 ×5</button><button class="sm red" onclick="clr(${i},'eval')">🗑</button></div>
-    <div class="chips" id="ech${i}" style="margin-top:6px"></div>
-    <div class="info">시험 시료는 학습에 절대 사용하지 않음. 외부 시료는 zip(good/, &lt;유형&gt;/ 폴더) 업로드.</div>
-    <div class="row"><button class="sm" onclick="$('eup${i}').click()">⬆ UPLOAD ZIP</button>
-      <input type="file" id="eup${i}" accept=".zip" style="display:none" onchange="eup(${i},this)">
-      <label style="font-size:10px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="epre${i}" checked>원본 프레임(정렬/ROI 적용)</label></div></div>
-  <div class="row"><select id="esrc${i}"></select></div>
-  <div class="row"><button class="go" id="tE${i}" onclick="runEval(${i})">▶ RUN TEST</button></div>
-  <div id="rep${i}"></div>
+<div class="pane" id="pane-train">
+  <div class="sec"><div class="sh"><h3>모델 학습</h3></div>
+    <div class="row"><button class="primary" id="tA${i}" onclick="trn(${i},'all')">전체 학습 (1+2단계)</button></div>
+    <div class="row"><button id="t1${i}" onclick="trn(${i},'1')">1단계만</button><button id="t2${i}" onclick="trn(${i},'2')">2단계만</button>
+      <button id="tR${i}" onclick="trn(${i},'recal')" title="재학습 없이 임계값만 다시 결정">임계값 재보정</button></div>
+    <div class="progress"><i id="bar${i}"></i></div><div class="tmsg" id="msg${i}">대기 중</div></div>
+  <div class="sec"><div class="sh"><h3>현재 모델</h3></div><div class="kv" id="minfo${i}"></div>
+    <div class="row"><button onclick="location='/api/model/${i}/download'">모델 저장</button>
+      <button onclick="$('mup${i}').click()">모델 불러오기</button>
+      <input type="file" id="mup${i}" accept=".zip" hidden onchange="mup(${i},this)"></div></div>
+</div>
+
+<div class="pane" id="pane-test">
+  <div class="sec"><div class="sh"><h3>시험 시료</h3><span class="count num" id="nE${i}">0</span></div>
+    <div class="row"><select id="elab${i}"></select><button onclick="cap(${i},'eval')">촬영</button>
+      <button onclick="burst(${i},'eval',5)">×5</button><button class="danger" onclick="clr(${i},'eval')">삭제</button></div>
+    <div class="chips" id="ech${i}"></div>
+    <div class="row"><button onclick="$('eup${i}').click()">외부 시료 zip 업로드</button>
+      <input type="file" id="eup${i}" accept=".zip" hidden onchange="eup(${i},this)">
+      <label class="check"><input type="checkbox" id="epre${i}" checked>원본 프레임 (정렬/ROI 적용)</label></div>
+    <div class="hint">시험 시료는 학습에 사용되지 않습니다. zip 구조: good/, &lt;불량유형&gt;/ 폴더.</div></div>
+  <div class="sec"><div class="sh"><h3>시험 실행</h3></div>
+    <div class="row"><select id="esrc${i}"></select></div>
+    <div class="row"><button class="primary" id="tE${i}" onclick="runEval(${i})">시험 실행</button></div>
+    <div id="rep${i}"></div></div>
+</div>
+
+<div class="pane" id="pane-ctl">
+  <div class="sec">
+    <label class="ctl">판정 임계값 <span id="thrv">0.50</span></label>
+    <input type="range" id="thr" min="0.05" max="0.95" step="0.01" value="0.5">
+    <div class="hint" style="margin-top:4px">0.50 = 학습 시 자동 결정값. 낮추면 검출↑ 과검↑.</div>
+    <label class="ctl">검사 영역 (정렬 OFF일 때 중앙 ROI) <span id="roiv">100%</span></label>
+    <input type="range" id="roi" min="30" max="100" step="5" value="100">
+    <div class="row" style="margin-top:14px"><button id="mode-rgb" onclick="cfg({mode:'rgb'})">RGB</button>
+      <button id="mode-depth" onclick="cfg({mode:'depth'})">Depth</button><button id="heat" onclick="cfg({heatmap:!S.heatmap})">히트맵</button></div>
+    <div id="depthctl"><label class="ctl">Depth near (mm) <span id="dnv">80</span></label><input type="range" id="dnear" min="20" max="400" step="10">
+      <label class="ctl">Depth far (mm) <span id="dfv">500</span></label><input type="range" id="dfar" min="100" max="1000" step="10"></div>
+  </div>
+  <div class="sec">
+    <div class="sh"><h3>학습 설정</h3></div>
+    <div class="grid2">
+      <label>입력 해상도 (px)<input type="number" id="s_image_size" min="128" max="2048" step="32"></label>
+      <label>coreset 비율<input type="number" id="s_coreset" min="0.001" max="1" step="0.01"></label>
+      <label>임계값 정책<select id="s_threshold_policy"><option value="f1">F1 최대</option><option value="recall">Recall 목표</option></select></label>
+      <label>Recall 목표<input type="number" id="s_recall_target" min="0.5" max="1" step="0.01"></label>
+      <label>hold-out 비율<input type="number" id="s_holdout_ratio" min="0.05" max="0.5" step="0.05"></label>
+      <label>σ 배수 (불량 샘플 없을 때)<input type="number" id="s_sigma_k" min="1" max="10" step="0.5"></label>
+      <label>크롭 비율 (2단계)<input type="number" id="s_crop_frac" min="0.05" max="1" step="0.05"></label>
+      <label>분류기 epoch<input type="number" id="s_cls_epochs" min="1" max="300"></label>
+    </div>
+    <div class="subt">불량 유형 (쉼표 구분)</div><input type="text" id="s_types" style="width:100%">
+    <div class="subt">지그 정렬 (ArUco 4마커)</div>
+    <div class="grid2">
+      <label>사용<select id="a_enabled"><option value="0">끄기</option><option value="1">켜기</option></select></label>
+      <label>px/mm<input type="number" id="a_px_per_mm" step="0.5"></label>
+      <label>지그 폭 (mm)<input type="number" id="a_jig_w"></label><label>지그 높이 (mm)<input type="number" id="a_jig_h"></label>
+      <label>마커 크기 (mm)<input type="number" id="a_marker_mm"></label><label>마커 여백 (mm)<input type="number" id="a_margin"></label>
+      <label>ROI 여유 (mm)<input type="number" id="a_roi_pad"></label>
+    </div>
+    <div class="subt">시험 KPI</div>
+    <div class="grid2">
+      <label>지표<select id="k_metric"><option value="recall">Recall (검출율)</option><option value="f1">F1</option>
+        <option value="precision">Precision</option><option value="accuracy">Accuracy</option></select></label>
+      <label>목표 (%)<input type="number" id="k_target"></label>
+      <label>개발 전 (%)<input type="number" id="k_baseline"></label><label>세계 최고 (%)<input type="number" id="k_sota"></label>
+      <label>최소 시료 수<input type="number" id="k_min_samples"></label><label>최소 유형 수<input type="number" id="k_min_types"></label>
+    </div>
+    <div class="row"><button class="primary" onclick="saveSettings()">설정 저장</button></div>
+    <div class="tmsg" id="smsg">해상도·coreset·유형을 바꾸면 재학습이 필요합니다.</div>
+  </div>
 </div>`;}
 
-function commonSideHTML(){return `
-<div class="card plate"><h3>INSPECTION CONTROL</h3>
-  <label class="ctl">판정 임계값 (0.50 = 자동 결정값) <span class="val" id="thrv">0.50</span></label>
-  <input type="range" id="thr" min="0.05" max="0.95" step="0.01" value="0.5">
-  <label class="ctl">검사 영역 (정렬 OFF일 때 중앙 ROI) <span class="val" id="roiv">100%</span></label>
-  <input type="range" id="roi" min="30" max="100" step="5" value="100">
-  <div class="row" style="margin-top:10px"><button id="mode-rgb" onclick="cfg({mode:'rgb'})">RGB</button>
-    <button id="mode-depth" onclick="cfg({mode:'depth'})">DEPTH</button><button id="heat" onclick="cfg({heatmap:!S.heatmap})">HEATMAP</button></div>
-  <div id="depthctl"><label class="ctl">DEPTH NEAR <span class="val" id="dnv">80</span></label>
-    <input type="range" id="dnear" min="20" max="400" step="10">
-    <label class="ctl">DEPTH FAR <span class="val" id="dfv">500</span></label>
-    <input type="range" id="dfar" min="100" max="1000" step="10"></div>
-</div>
-
-<div class="card plate"><details><summary>SETTINGS</summary>
-  <div class="grid2">
-    <label>입력 해상도(px)<input type="number" id="s_image_size" min="128" max="2048" step="32"></label>
-    <label>coreset 비율<input type="number" id="s_coreset" min="0.001" max="1" step="0.01"></label>
-    <label>임계값 정책<select id="s_threshold_policy"><option value="f1">F1 최대</option><option value="recall">Recall 목표</option></select></label>
-    <label>Recall 목표<input type="number" id="s_recall_target" min="0.5" max="1" step="0.01"></label>
-    <label>hold-out 비율<input type="number" id="s_holdout_ratio" min="0.05" max="0.5" step="0.05"></label>
-    <label>σ 배수(불량 없음)<input type="number" id="s_sigma_k" min="1" max="10" step="0.5"></label>
-    <label>크롭 비율(2단계)<input type="number" id="s_crop_frac" min="0.05" max="1" step="0.05"></label>
-    <label>분류기 epoch<input type="number" id="s_cls_epochs" min="1" max="300"></label>
-  </div>
-  <label class="ctl">불량 유형 (쉼표 구분)</label><input type="text" id="s_types" style="width:100%;margin-top:4px">
-  <div class="info"><b>정렬(ArUco 4마커)</b></div>
-  <div class="grid2">
-    <label>사용<select id="a_enabled"><option value="0">OFF</option><option value="1">ON</option></select></label>
-    <label>px/mm<input type="number" id="a_px_per_mm" step="0.5"></label>
-    <label>지그 폭 mm<input type="number" id="a_jig_w"></label><label>지그 높이 mm<input type="number" id="a_jig_h"></label>
-    <label>마커 크기 mm<input type="number" id="a_marker_mm"></label><label>마커 여백 mm<input type="number" id="a_margin"></label>
-    <label>ROI 여유 mm<input type="number" id="a_roi_pad"></label>
-  </div>
-  <div class="info"><b>시험 KPI</b></div>
-  <div class="grid2">
-    <label>지표<select id="k_metric"><option value="recall">Recall(검출율)</option><option value="f1">F1</option>
-      <option value="precision">Precision</option><option value="accuracy">Accuracy</option></select></label>
-    <label>목표 %<input type="number" id="k_target"></label>
-    <label>개발전 %<input type="number" id="k_baseline"></label><label>세계최고 %<input type="number" id="k_sota"></label>
-    <label>최소 시료 수<input type="number" id="k_min_samples"></label><label>최소 유형 수<input type="number" id="k_min_types"></label>
-  </div>
-  <div class="row"><button class="go" onclick="saveSettings()">💾 SAVE SETTINGS</button></div>
-  <div class="tmsg" id="smsg">해상도·coreset·유형 변경 후에는 재학습 필요</div>
-</details></div>
-
-<div class="card plate"><h3>SIGNAL · SCORE</h3><canvas id="osc"></canvas></div>
-<div class="card plate"><h3>EVENT LOG</h3><div class="log" id="log"><div style="text-align:center;color:var(--phos-dim)">NO EVENTS</div></div></div>`;}
-
-function fillSelect(el,opts,keep=true){if(!el)return;const cur=el.value;const h=opts.map(o=>`<option value="${esc(o.v)}">${esc(o.t)}</option>`).join('');
-  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;if(keep&&opts.some(o=>o.v===cur))el.value=cur;}}
-function chips(el,obj){if(!el)return;const h=Object.entries(obj||{}).map(([k,v])=>`<span class="chip">${esc(k)} <b>${v}</b></span>`).join('')||'<span class="chip">-</span>';
-  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}}
+function fillSelect(el,opts){if(!el)return;const cur=el.value;const h=opts.map(o=>`<option value="${esc(o.v)}">${esc(o.t)}</option>`).join('');
+  if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;if(opts.some(o=>o.v===cur))el.value=cur;}}
+function chips(el,obj){html(el,Object.entries(obj||{}).map(([k,v])=>`<span class="chip">${esc(k)}<b>${v}</b></span>`).join('')||'<span class="chip">없음</span>');}
 const sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
+const MET={recall:'Recall (검출율)',f1:'F1',precision:'Precision',accuracy:'Accuracy'};
 
-function reportHTML(i,r){if(!r)return '<div class="res">아직 시험 결과 없음</div>';
-  const k=r.kpi,s1=r.stage1,ci=s1.recall_ci95||[];
-  const pt=Object.entries(r.per_type||{}).map(([t,v])=>`<tr><td>${esc(t)}</td><td>${v.n}</td><td>${v.detected}</td><td>${pct(v.recall)}</td></tr>`).join('');
+function reportHTML(i,r){if(!r)return '<div class="hint">아직 시험 결과가 없습니다.</div>';
+  const k=r.kpi,s1=r.stage1,ci=s1.recall_ci95||[],t=r.timing||{};
+  const pt=Object.entries(r.per_type||{}).map(([n,v])=>`<tr><td>${esc(n)}</td><td>${v.n}</td><td>${v.detected}</td><td>${pct(v.recall)}</td></tr>`).join('');
+  const f=v=>v==null?'-':(+v).toFixed(1);
   return `<div class="res">
-  <div class="big"><span>${esc(k.metric.toUpperCase())}</span><span class="n">${pct(k.achieved)}</span>
-    <span class="${k.pass?'pass':'fail'}">${k.pass?'목표 달성':'목표 미달'}</span></div>
-  <div>목표 ${k.target}% · 개발전 ${k.baseline}% · 세계최고 ${k.sota}% · Recall 95%CI ${pct(ci[0])}~${pct(ci[1])}</div>
+  <div class="hero"><div><div class="l">${esc(MET[k.metric]||k.metric)}</div><div class="n num">${pct(k.achieved)}</div>
+    <div class="l">목표 ${k.target}% · 개발 전 ${k.baseline}% · 세계 최고 ${k.sota}%</div></div>
+    <span class="verdict ${k.pass?'pass':'fail'}">${k.pass?'목표 달성':'목표 미달'}</span></div>
   <table><tr><th>시료</th><th>정상</th><th>불량</th><th>TP</th><th>FN</th><th>FP</th><th>TN</th></tr>
-    <tr><td>${s1.n}</td><td>${r.n_good}</td><td>${r.n_defect}</td><td>${s1.tp}</td><td>${s1.fn}</td><td>${s1.fp}</td><td>${s1.tn}</td></tr></table>
+    <tr class="num"><td>${s1.n}</td><td>${r.n_good}</td><td>${r.n_defect}</td><td>${s1.tp}</td><td>${s1.fn}</td><td>${s1.fp}</td><td>${s1.tn}</td></tr></table>
   <table><tr><th>Precision</th><th>Recall</th><th>F1</th><th>미탐율</th><th>과검율</th><th>AUROC</th></tr>
-    <tr><td>${pct(s1.precision)}</td><td>${pct(s1.recall)}</td><td>${pct(s1.f1)}</td><td>${pct(s1.fnr)}</td><td>${pct(s1.fpr)}</td><td>${pct(s1.auroc)}</td></tr></table>
-  ${pt?`<table><tr><th>유형</th><th>시료</th><th>검출</th><th>검출율</th></tr>${pt}</table>`:''}
+    <tr class="num"><td>${pct(s1.precision)}</td><td>${pct(s1.recall)}</td><td>${pct(s1.f1)}</td><td>${pct(s1.fnr)}</td><td>${pct(s1.fpr)}</td><td>${pct(s1.auroc)}</td></tr></table>
+  <div class="meta">Recall 95% 신뢰구간 ${pct(ci[0])} ~ ${pct(ci[1])}</div>
+  ${pt?`<table><tr><th>불량 유형</th><th>시료</th><th>검출</th><th>검출율</th></tr>${pt}</table>`:''}
   ${r.stage2?`<table><tr><th>2단계 유형 정확도</th><th>Macro-F1</th><th>End-to-end</th></tr>
-    <tr><td>${pct(r.stage2.type_accuracy)}</td><td>${pct(r.stage2.macro_f1)}</td><td>${pct(r.stage2.end_to_end_type_accuracy)}</td></tr></table>`:''}
+    <tr class="num"><td>${pct(r.stage2.type_accuracy)}</td><td>${pct(r.stage2.macro_f1)}</td><td>${pct(r.stage2.end_to_end_type_accuracy)}</td></tr></table>`:''}
   <table><tr><th>평균 ms</th><th>표준편차</th><th>P95</th><th>최대</th><th>장치</th></tr>
-    <tr><td>${(r.timing.mean_ms??0).toFixed(1)}</td><td>${(r.timing.std_ms??0).toFixed(1)}</td><td>${(r.timing.p95_ms??0).toFixed(1)}</td>
-    <td>${(r.timing.max_ms??0).toFixed(1)}</td><td>${esc(r.timing.device)}</td></tr></table>
-  ${(r.warnings||[]).map(w=>`<div class="w">⚠ ${esc(w)}</div>`).join('')}
-  <div style="margin-top:6px;color:var(--phos-dim)">${esc(r.created_at)} · ${esc(r.dir)}</div>
-  <div class="row"><button class="sm" onclick="window.open('/api/report/${i}/html','_blank')">📄 REPORT</button>
-    <button class="sm" onclick="location='/api/report/${i}/zip'">⬇ ZIP (json/csv/html)</button></div></div>`;}
+    <tr class="num"><td>${f(t.mean_ms)}</td><td>${f(t.std_ms)}</td><td>${f(t.p95_ms)}</td><td>${f(t.max_ms)}</td><td>${esc(t.device)}</td></tr></table>
+  ${(r.warnings||[]).map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
+  <div class="meta">${esc(r.created_at)} · ${esc(r.dir)}</div>
+  <div class="row"><button onclick="window.open('/api/report/${i}/html','_blank')">리포트 보기</button>
+    <button onclick="location='/api/report/${i}/zip'">리포트 다운로드</button></div></div>`;}
 
 function modelInfo(s){const m=s.meta,c=s.calib,k=s.cls;let h='';
-  if(m)h+=`<b>1단계</b> ${esc(m.trained_at)} · 학습 ${m.n_train} / hold-out ${m.n_holdout} · ${m.image_size}px · coreset ${m.coreset} · fit ${m.fit_s}s<br>`;
-  if(c)h+=`<b>임계값</b> ${esc(c.method)} · raw ${(+c.thr).toFixed(4)} (정상 기준 ${(+c.lo).toFixed(4)}) · 정상 ${c.n_normal} / 불량 ${c.n_defect}`+
-    (c.val&&c.val.f1!=null?` · val F1 ${(c.val.f1*100).toFixed(0)}%`:'')+'<br>';
-  if(k)h+=`<b>2단계</b> ${esc((k.classes||[]).join(', '))} · train ${k.train_acc!=null?(k.train_acc*100).toFixed(0)+'%':'-'}`+
-    ` · val ${k.val_acc!=null?(k.val_acc*100).toFixed(0)+'% (n='+k.n_val+')':'-'}`;
-  return h||'학습된 모델 없음';}
+  if(m)h+=`<b>1단계</b> ${esc(m.trained_at)}<br>학습 ${m.n_train}장 · hold-out ${m.n_holdout}장 · ${m.image_size}px · coreset ${m.coreset} · ${m.fit_s}s<br>`;
+  if(c)h+=`<b>임계값</b> ${esc(c.method)} · raw ${(+c.thr).toFixed(4)} (정상 기준 ${(+c.lo).toFixed(4)})<br>보정 데이터 정상 ${c.n_normal} / 불량 ${c.n_defect}`+
+    (c.val&&c.val.f1!=null?` · 검증 F1 ${(c.val.f1*100).toFixed(0)}%`:'')+'<br>';
+  if(k)h+=`<b>2단계</b> ${esc((k.classes||[]).map(x=>x==='_normal'?'정상':x).join(', '))}<br>학습 정확도 ${k.train_acc!=null?(k.train_acc*100).toFixed(0)+'%':'-'}`+
+    ` · 검증 ${k.val_acc!=null?(k.val_acc*100).toFixed(0)+'% (n='+k.n_val+')':'-'}`;
+  return h||'학습된 모델이 없습니다.';}
 
 async function poll(){
   let d; try{d=await(await fetch('/api/status')).json();}catch(e){return;}
   S=d; lastThr=d.settings.threshold;
   if(!built){
     $('stations').innerHTML=d.stations.map(stationHTML).join('');
-    $('side').innerHTML=d.stations.map(sideHTML).join('')+commonSideHTML();
+    $('side').innerHTML=sideHTML(d.stations[CUR]);
+    document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+      document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+      document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+b.dataset.t));});
     bindControls(); built=true;
   }
   if(!settingsFilled){fillSettings(d.settings);settingsFilled=true;}
-  $('part').className='part p-'+d.part; set('parttxt',d.part);
+  const pv=$('part'); pv.className='verdict-pill vp-'+d.part; set('parttxt',{PASS:'양품',FAIL:'불량',IDLE:'대기'}[d.part]||d.part);
   set('k-insp',d.total_inspected.toLocaleString()); set('k-def',d.total_defects.toLocaleString()); set('k-up',fmtUp(d.uptime));
+  set('thrbadge','임계 '+(+lastThr).toFixed(2));
   const warns=[];
-  if(!d.deps.anomalib)warns.push('anomalib 미설치 → MOCK 모드 (가짜 점수). 시험·학습 불가');
-  d.stations.forEach(s=>{if(d.deps.anomalib&&!s.real)warns.push(`${s.name}: 학습된 모델 없음 → MOCK 점수 표시 중`);});
-  const b=$('banner'); b.className='banner'+(warns.length?' on':''); b.textContent=warns.map(w=>'⚠ '+w).join('   ');
+  if(!d.deps.anomalib)warns.push('anomalib 미설치 — MOCK 모드(가짜 점수)로 동작 중이며 학습·시험을 할 수 없습니다.');
+  d.stations.forEach(s=>{if(d.deps.anomalib&&!s.real)warns.push(`${s.name}: 학습된 모델이 없어 MOCK 점수를 표시 중입니다.`);});
+  const b=$('banner'); b.className='banner'+(warns.length?' on':''); b.textContent=warns.join('  ');
   const types=d.settings.defect_types;
   d.stations.forEach(s=>{const i=s.id,c=s.counts;
-    const lab=s.label==='NO JIG'?'NOJIG':s.label; const ver=$('ver'+i); ver.textContent=s.label; ver.className='verdict v-'+lab;
-    const ty=$('typ'+i); if(s.type&&s.label==='FAIL'){ty.style.display='block';ty.textContent=`${s.type==='_normal'?'normal-like':s.type} ${Math.round((s.type_conf||0)*100)}%`;}else ty.style.display='none';
-    const mo=$('mode'+i); mo.textContent=s.real?s.mode.toUpperCase():'MOCK'; mo.className='tag '+(s.real?'live':'bad');
-    const t2=$('s2tag'+i); t2.textContent=s.has_stage2?'STAGE2 ON':'STAGE2 OFF'; t2.className='tag'+(s.has_stage2?' live':'');
-    set('on'+i,s.online?'● ONLINE':'○ OFFLINE');
+    const lab=s.label==='NO JIG'?'NOJIG':s.label; const ver=$('ver'+i);
+    ver.textContent={PASS:'양품',FAIL:'불량','NO JIG':'지그 미검출',IDLE:'대기'}[s.label]||s.label; ver.className='vbadge '+lab;
+    const ty=$('typ'+i); if(s.type&&s.label==='FAIL'){ty.style.display='inline-block';ty.textContent=`${s.type==='_normal'?'정상 유사':s.type} ${Math.round((s.type_conf||0)*100)}%`;}else ty.style.display='none';
+    const mo=$('mode'+i); mo.textContent=s.real?s.mode.toUpperCase():'MOCK'; mo.className='badge '+(s.real?'ok':'bad');
+    const t2=$('s2tag'+i); t2.textContent=s.has_stage2?'2단계 ON':'2단계 OFF'; t2.className='badge'+(s.has_stage2?' info':'');
+    set('on'+i,s.online?'● 온라인':'○ 오프라인');
     set('sc'+i,Math.round(s.score*100)+'%'); set('ms'+i,s.ms.toFixed(0)); set('fps'+i,s.fps.toFixed(1)); set('ins'+i,s.inspected.toLocaleString());
+    const sb=$('scb'+i); sb.style.width=Math.round(s.score*100)+'%'; sb.style.background=s.score>=lastThr?'var(--bad)':(s.score>=lastThr*0.7?'var(--warn)':'var(--ok)');
+    $('sct'+i).style.left=(lastThr*100)+'%';
     pushOsc(i,s.score);
+    if(i!==CUR)return;
     set('nN'+i,c.normal); set('nD'+i,sum(c.defect)); set('nE'+i,sum(c.eval));
     chips($('dch'+i),c.defect); chips($('ech'+i),c.eval);
     fillSelect($('dtype'+i),types.map(t=>({v:t,t:t})));
     fillSelect($('elab'+i),[{v:'good',t:'good (정상)'}].concat(types.map(t=>({v:t,t:t}))));
-    fillSelect($('esrc'+i),s.eval_sources.map(x=>({v:x.id,t:x.label})));
+    fillSelect($('esrc'+i),s.eval_sources.map(x=>({v:x.id,t:x.id==='eval'?'촬영한 시험 시료 (eval/)':'업로드: '+x.id})));
     const j=s.job||{}; $('bar'+i).style.width=Math.round((j.progress||0)*100)+'%';
     if(j.message)msg(i,j.message,j.state==='error'?'err':(j.state==='done'?'ok':''));
     const busy=j.state==='running';
     ['tA','t1','t2','tR','tE'].forEach(p=>{const e=$(p+i);if(e)e.disabled=busy||!d.deps.anomalib;});
-    const mi=$('minfo'+i),mh=modelInfo(s); if(mi.dataset.h!==mh){mi.innerHTML=mh;mi.dataset.h=mh;}
-    const rp=$('rep'+i),rh=reportHTML(i,s.report); if(rp.dataset.h!==rh){rp.innerHTML=rh;rp.dataset.h=rh;}
+    html($('minfo'+i),modelInfo(s)); html($('rep'+i),reportHTML(i,s.report));
   });
-  if(d.events.length){const h=d.events.map(e=>`<div class="r"><span class="ts">${e.ts}</span><span>${esc(e.station)}</span><span class="msg">${esc(e.msg)} ${(e.score*100).toFixed(0)}%</span></div>`).join('');
-    const lg=$('log'); if(lg.dataset.h!==h){lg.innerHTML=h;lg.dataset.h=h;}}
-  $('mode-rgb').classList.toggle('go',d.settings.mode==='rgb'); $('mode-depth').classList.toggle('go',d.settings.mode==='depth');
-  $('heat').classList.toggle('go',!!d.heatmap); $('depthctl').style.display=d.settings.mode==='depth'?'block':'none';
+  if(d.events.length)html($('log'),d.events.map(e=>`<div class="r"><span class="ts num">${e.ts}</span><span>${esc(e.station)}</span><span class="msg">${esc(e.msg.replace('_normal','정상 유사'))} · ${(e.score*100).toFixed(0)}%</span></div>`).join(''));
+  $('mode-rgb').classList.toggle('on',d.settings.mode==='rgb'); $('mode-depth').classList.toggle('on',d.settings.mode==='depth');
+  $('heat').classList.toggle('on',!!d.heatmap); $('depthctl').style.display=d.settings.mode==='depth'?'block':'none';
   drawOsc();
 }
-function fmtUp(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}h${m}m`:(m?`${m}m${x}s`:`${x}s`);}
+function fmtUp(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}h ${m}m`:(m?`${m}m ${x}s`:`${x}s`);}
 
 function fillSettings(st){
   ['image_size','coreset','threshold_policy','recall_target','holdout_ratio','sigma_k','crop_frac','cls_epochs'].forEach(k=>{const e=$('s_'+k);if(e)e.value=st[k];});
@@ -338,7 +385,7 @@ function fillSettings(st){
   ['px_per_mm','jig_w','jig_h','marker_mm','margin','roi_pad'].forEach(k=>$('a_'+k).value=a[k]);
   ['metric','target','baseline','sota','min_samples','min_types'].forEach(k=>$('k_'+k).value=st.kpi[k]);
   $('thr').value=st.threshold; set('thrv',(+st.threshold).toFixed(2));
-  const r=st.roi, pctv=Math.round((r[2]-r[0])*100); $('roi').value=pctv; set('roiv',pctv+'%');
+  const r=st.roi, pv=Math.round((r[2]-r[0])*100); $('roi').value=pv; set('roiv',pv+'%');
   $('dnear').value=st.depth_near; set('dnv',st.depth_near); $('dfar').value=st.depth_far; set('dfv',st.depth_far);
 }
 async function saveSettings(){
@@ -351,7 +398,7 @@ async function saveSettings(){
     kpi:{metric:$('k_metric').value,target:n('k_target'),baseline:n('k_baseline'),sota:n('k_sota'),
       min_samples:n('k_min_samples'),min_types:n('k_min_types')}};
   const r=await post('/api/config',body); fillSettings(r.settings);
-  const m=$('smsg'); m.textContent='저장됨 · 해상도/coreset/유형 변경 시 재학습 필요'; m.className='tmsg ok';
+  const m=$('smsg'); m.textContent='저장했습니다. 해상도·coreset·유형을 바꿨다면 재학습하세요.'; m.className='tmsg ok';
 }
 function cfg(b){post('/api/config',b);}
 function bindControls(){
@@ -360,37 +407,40 @@ function bindControls(){
   $('dnear').addEventListener('input',e=>{set('dnv',e.target.value);cfg({depth_near:+e.target.value});});
   $('dfar').addEventListener('input',e=>{set('dfv',e.target.value);cfg({depth_far:+e.target.value});});
 }
+const KIND={normal:'정상',defect:'불량',eval:'시험'};
 function labelFor(i,kind){return kind==='defect'?$('dtype'+i).value:(kind==='eval'?$('elab'+i).value:'');}
 async function cap(i,kind){
   try{const r=await post('/api/capture',{station:i,kind,label:labelFor(i,kind)});
-    if(r.error)msg(i,'capture: '+r.error,'err');else msg(i,`captured ${kind} ${labelFor(i,kind)}`);}catch(e){msg(i,'capture failed','err');}
+    if(r.error)msg(i,'촬영 실패: '+r.error,'err');else msg(i,`${KIND[kind]} ${labelFor(i,kind)} 1장 저장`);}catch(e){msg(i,'촬영 실패','err');}
 }
 async function burst(i,kind,n){const lab=labelFor(i,kind);let ok=0;
   for(let k=0;k<n;k++){try{const r=await post('/api/capture',{station:i,kind,label:lab});if(r.error){msg(i,r.error,'err');break;}ok++;
-    msg(i,`burst ${kind} ${lab} ${k+1}/${n}`);}catch(e){}await new Promise(r=>setTimeout(r,kind==='normal'?200:400));}
-  msg(i,`burst done: +${ok} ${kind} ${lab}`,'ok');
+    msg(i,`${KIND[kind]} ${lab} 연속 촬영 ${k+1}/${n}`);}catch(e){}await new Promise(r=>setTimeout(r,kind==='normal'?200:400));}
+  msg(i,`${KIND[kind]} ${lab} ${ok}장 저장 완료`,'ok');
 }
 async function clr(i,kind){const lab=kind==='defect'?$('dtype'+i).value:(kind==='eval'?$('elab'+i).value:null);
-  if(lab&&confirm(`${kind} / ${lab} 라벨만 삭제할까요?`)){await del('/api/dataset',{station:i,kind,label:lab});return;}
-  if(confirm(`${kind} 데이터 전체를 삭제할까요?`+(kind==='eval'?' (업로드한 시험셋 포함)':'')))await del('/api/dataset',{station:i,kind});
+  if(lab&&confirm(`${KIND[kind]} / ${lab} 라벨만 삭제할까요?`)){await del('/api/dataset',{station:i,kind,label:lab});return;}
+  if(confirm(`${KIND[kind]} 데이터 전체를 삭제할까요?`+(kind==='eval'?' (업로드한 시험셋 포함)':'')))await del('/api/dataset',{station:i,kind});
 }
 async function trn(i,stage){const r=await post('/api/train',{station:i,stage});if(r.error)msg(i,r.error,'err');}
 async function runEval(i){const src=$('esrc'+i).value;
   const r=await post('/api/eval',{station:i,source:src,preprocess:src!=='eval'&&$('epre'+i).checked});if(r.error)msg(i,r.error,'err');}
-async function eup(i,el){if(!el.files.length)return;const fd=new FormData();fd.append('file',el.files[0]);msg(i,'uploading test set...');
+async function eup(i,el){if(!el.files.length)return;const fd=new FormData();fd.append('file',el.files[0]);msg(i,'시험셋 업로드 중...');
   try{const r=await(await fetch(`/api/eval/${i}/upload`,{method:'POST',body:fd})).json();
-    if(r.error)msg(i,r.error,'err');else{msg(i,`uploaded ${r.images} images: `+Object.entries(r.labels).map(([k,v])=>k+' '+v).join(', '),'ok');
-      setTimeout(()=>{const s=$('esrc'+i);if(s)s.value=r.source;},800);}}catch(e){msg(i,'upload failed','err');}el.value='';}
+    if(r.error)msg(i,r.error,'err');else{msg(i,`${r.images}장 업로드: `+Object.entries(r.labels).map(([k,v])=>k+' '+v).join(', '),'ok');
+      setTimeout(()=>{const s=$('esrc'+i);if(s)s.value=r.source;},900);}}catch(e){msg(i,'업로드 실패','err');}el.value='';}
 async function mup(i,el){if(!el.files.length)return;const fd=new FormData();fd.append('file',el.files[0]);
-  try{const r=await(await fetch(`/api/model/${i}/upload`,{method:'POST',body:fd})).json();msg(i,r.ok?'model applied':('load failed '+(r.error||'')),r.ok?'ok':'err');}
-  catch(e){msg(i,'upload failed','err');}el.value='';}
+  try{const r=await(await fetch(`/api/model/${i}/upload`,{method:'POST',body:fd})).json();msg(i,r.ok?'모델 적용 완료':('불러오기 실패 '+(r.error||'')),r.ok?'ok':'err');}
+  catch(e){msg(i,'업로드 실패','err');}el.value='';}
 
-const OSC={hist:{},max:120,colors:['#79e07a','#ffae20','#5ad0ff','#ff6a4a']};
+const OSC={hist:{},max:150};
 function pushOsc(id,v){const a=(OSC.hist[id]=OSC.hist[id]||[]);a.push(Math.max(0,Math.min(1,v)));if(a.length>OSC.max)a.shift();}
-function drawOsc(){const c=$('osc');if(!c)return;const w=c.clientWidth||300,h=80;c.width=w;c.height=h;const x=c.getContext('2d');
-  x.strokeStyle='rgba(121,224,122,.1)';for(let g=0;g<=4;g++){x.beginPath();x.moveTo(0,g/4*h);x.lineTo(w,g/4*h);x.stroke();}
-  x.strokeStyle='rgba(255,90,58,.85)';x.setLineDash([4,3]);x.beginPath();x.moveTo(0,h-lastThr*h);x.lineTo(w,h-lastThr*h);x.stroke();x.setLineDash([]);
-  Object.keys(OSC.hist).forEach((id,ci)=>{const a=OSC.hist[id];if(a.length<2)return;x.strokeStyle=OSC.colors[ci%4];x.lineWidth=2;x.beginPath();
+function drawOsc(){const c=$('osc');if(!c)return;const dpr=window.devicePixelRatio||1,w=c.clientWidth||300,h=120;
+  c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
+  const cs=getComputedStyle(document.documentElement),line=cs.getPropertyValue('--line'),acc=cs.getPropertyValue('--accent'),bad=cs.getPropertyValue('--bad');
+  x.strokeStyle=line;x.lineWidth=1;for(let g=0;g<=4;g++){x.beginPath();x.moveTo(0,g/4*h+.5);x.lineTo(w,g/4*h+.5);x.stroke();}
+  x.strokeStyle=bad;x.setLineDash([4,4]);x.beginPath();x.moveTo(0,h-lastThr*h);x.lineTo(w,h-lastThr*h);x.stroke();x.setLineDash([]);
+  Object.keys(OSC.hist).forEach(id=>{const a=OSC.hist[id];if(a.length<2)return;x.strokeStyle=acc;x.lineWidth=2;x.beginPath();
     a.forEach((v,k)=>{const px=k/(OSC.max-1)*w,py=h-v*h;k?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();});}
 
 setInterval(()=>$('clock').textContent=new Date().toTimeString().slice(0,8),1000);

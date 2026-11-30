@@ -401,16 +401,11 @@ class Station:
     def _draw(self, img, score, label, typ, conf, reason):
         h, w = img.shape[:2]
         color = {"FAIL": (48, 59, 255), "PASS": (126, 217, 0)}.get(label, (0, 170, 255))
+        # verdict / type are rendered by the web UI; the frame only gets a status border
         cv2.rectangle(img, (0, 0), (w - 1, h - 1), color, 3)
-        cv2.rectangle(img, (0, 0), (w, 30), (20, 24, 33), -1)
-        txt = f"{label} {score * 100:4.0f}%" if label in ("PASS", "FAIL") else label
-        cv2.putText(img, txt, (8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2, cv2.LINE_AA)
-        if typ:
-            cv2.putText(img, f"{typ} {conf * 100:.0f}%", (w // 2, 21), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.55, (0, 200, 255), 2, cv2.LINE_AA)
         if reason:
-            cv2.putText(img, reason, (w // 2 - 40, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
-                        (0, 170, 255), 1, cv2.LINE_AA)
+            cv2.putText(img, reason, (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
+                        (0, 170, 255), 2, cv2.LINE_AA)
 
     def snapshot(self):
         with self.lock:
