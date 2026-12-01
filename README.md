@@ -30,7 +30,7 @@ pip install pyrealsense2                                              # D405 사
 
 검증 조합: anomalib 2.7.1 / torch 2.15.0+cpu / torchvision 0.29.2 / openvino 2026.4.1.
 anomalib이 없으면 **MOCK 모드**(가짜 점수)로 뜨고, 화면 상단에 빨간 경고가 표시되며 학습·시험이 막힌다.
-첫 학습 시 wide_resnet50_2 / resnet18 사전학습 가중치를 내려받으므로 인터넷 연결이 필요하다.
+첫 학습 시 wide_resnet50_2 / resnet18 사전학습 가중치를 내려받고, 웹 UI는 Pretendard 웹폰트(jsdelivr)를 불러오므로 인터넷 연결을 전제로 한다(오프라인이면 시스템 글꼴로 대체).
 
 ## 실행
 
